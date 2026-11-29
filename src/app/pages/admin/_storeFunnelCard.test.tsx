@@ -13,8 +13,14 @@ import { StoreFunnelCard, daysBefore, kept } from './_storeFunnelCard';
 
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-const answer = (from: string, to: string, days: unknown[]) =>
-  ({ data: { from, to, today: '2026-11-28', time_zone: 'America/Denver', days } });
+const STEPS = ['opened', 'started', 'understood', 'picks', 'presented'];
+// The answer as Pairme::PairitSteps.funnel gives it (QuoteMe #1060): every
+// day listed with all five steps, zeros included, and the totals.
+const answer = (from: string, to: string, days: Record<string, unknown>[], spots: unknown[] = []) => {
+  const byDay = days.map((d) => ({ ...Object.fromEntries(STEPS.map((s) => [s, 0])), ...d }));
+  const totals = Object.fromEntries(STEPS.map((s) => [s, byDay.reduce((n, d) => n + (d[s] as number), 0)]));
+  return { data: { from, to, time_zone: 'America/Denver', steps: STEPS, totals, by_day: byDay, opened_by_spot: spots } };
+};
 
 describe('StoreFunnelCard', () => {
   it("opens on the store's today with the five steps and the percent kept", async () => {
@@ -36,9 +42,10 @@ describe('StoreFunnelCard', () => {
   });
 
   it("asks 7 and 30 days back from the store's today, sums them, and lists days newest first", async () => {
-    m.getAdminRetailLocationFunnel.mockResolvedValueOnce(answer('2026-11-28', '2026-11-28', []));
+    m.getAdminRetailLocationFunnel.mockResolvedValueOnce(answer('2026-11-28', '2026-11-28', [{ date: '2026-11-28' }]));
     render(<StoreFunnelCard storeId="s1" card="" heading="" />);
     expect(await screen.findByText('No visits in this range.')).toBeTruthy();
+    expect(screen.queryByTestId('funnel-spots')).toBeNull();
 
     m.getAdminRetailLocationFunnel.mockResolvedValueOnce(answer('2026-11-22', '2026-11-28', [
       { date: '2026-11-23', opened: 5, started: 4 },
@@ -57,6 +64,15 @@ describe('StoreFunnelCard', () => {
     m.getAdminRetailLocationFunnel.mockResolvedValueOnce(answer('2026-10-30', '2026-11-28', []));
     fireEvent.click(screen.getByRole('button', { name: '30 days' }));
     await waitFor(() => expect(m.getAdminRetailLocationFunnel).toHaveBeenLastCalledWith('s1', '2026-10-30', '2026-11-28'));
+  });
+
+  it('lists the QR spots by name, the plain link last, not ranked', async () => {
+    m.getAdminRetailLocationFunnel.mockResolvedValueOnce(answer('2026-11-28', '2026-11-28',
+      [{ date: '2026-11-28', opened: 12 }],
+      [{ spot: 'Wine aisle', opened: 7 }, { spot: null, opened: 3 }, { spot: 'Checkout', opened: 2 }]));
+    render(<StoreFunnelCard storeId="s1" card="" heading="" />);
+    expect((await screen.findByTestId('funnel-spots')).textContent)
+      .toBe('Opened from: Checkout 2, Wine aisle 7, the link, no QR spot 3');
   });
 
   it('says when a step had no visits before it', async () => {

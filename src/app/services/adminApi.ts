@@ -2755,19 +2755,23 @@ export const FUNNEL_STEPS = ['opened', 'started', 'understood', 'picks', 'presen
 export type FunnelStep = typeof FUNNEL_STEPS[number];
 
 /** One store day of PairIt step counts. Counts only: no ids, no device or person data. */
-export type AdminStoreFunnelDay = { date: string } & Partial<Record<FunnelStep, number>>;
+export type AdminStoreFunnelDay = { date: string } & Record<FunnelStep, number>;
 
-/** A date range of a store's PairIt step counts, days in the store's own time zone. */
+/** A date range of a store's PairIt step counts, days in the store's own time zone
+ * (Pairme::PairitSteps.funnel). by_day lists every day in the range, zeros included. */
 export interface AdminStoreFunnel {
   from: string;
   to: string;
-  today: string;
   time_zone: string;
-  days: AdminStoreFunnelDay[];
+  steps: FunnelStep[];
+  totals: Record<FunnelStep, number>;
+  by_day: AdminStoreFunnelDay[];
+  /** Visits opened from each QR spot; spot null is the plain link. */
+  opened_by_spot: { spot: string | null; opened: number }[];
 }
 
-/** GET .../retail_locations/:id/funnel (Cellar, PR 1 of the funnel counts).
- * from and to are YYYY-MM-DD; left out, the store's today. Read only. */
+/** GET .../retail_locations/:id/funnel (Cellar, QuoteMe #1060).
+ * from and to are YYYY-MM-DD; left out, the store's today. 422 BAD_DATE | BAD_RANGE. Read only. */
 export async function getAdminRetailLocationFunnel(locationId: string, from?: string, to?: string): Promise<ApiResponse<AdminStoreFunnel>> {
   const qs = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
   return fetchWithAuth(`/api/v1/admin/retail_locations/${locationId}/funnel${qs}`);

@@ -5,7 +5,7 @@
 // (Today, 7 days, 30 days), and a by-day table. Counts only, nothing ranked.
 //
 // Writer: the PairIt flow (Cork, PR 2) through POST /v1/pairit/steps into
-// pairit_step_counts (Cellar, PR 1). Reader: this card, through
+// pairit_step_counts (Cellar, QuoteMe #1060). Reader: this card, through
 // GET /api/v1/admin/retail_locations/:id/funnel. Read only: nothing here writes.
 import { useEffect, useState } from 'react';
 import {
@@ -46,12 +46,6 @@ export function kept(prev: number, next: number): number | null {
 
 const count = (day: AdminStoreFunnelDay, step: FunnelStep) => day[step] ?? 0;
 
-export function totals(days: AdminStoreFunnelDay[]): Record<FunnelStep, number> {
-  const t = { opened: 0, started: 0, understood: 0, picks: 0, presented: 0 };
-  for (const d of days) for (const s of FUNNEL_STEPS) t[s] += count(d, s);
-  return t;
-}
-
 /** "Nov 21" for a YYYY-MM-DD, read as a calendar date. */
 function dayLabel(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
@@ -60,8 +54,8 @@ function dayLabel(date: string): string {
 
 export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; card: string; heading: string }) {
   const [range, setRange] = useState<RangeKey>('today');
-  // The store's today, as the server answered it. Until then the first read
-  // asks for the store's today with no dates.
+  // The store's today. The first read sends no dates, and the server answers
+  // the store's today as both from and to; the longer ranges count back from it.
   const [today, setToday] = useState<string | null>(null);
   const [funnel, setFunnel] = useState<AdminStoreFunnel | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +74,7 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
       setLoading(false);
       if (res.data) {
         setFunnel(res.data);
-        if (!today) setToday(res.data.today);
+        if (!today) setToday(res.data.to);
       } else {
         setError(res.error || 'Could not load the funnel.');
       }
@@ -91,9 +85,14 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, range]);
 
-  const sum = funnel ? totals(funnel.days) : null;
+  const sum = funnel ? funnel.totals : null;
+  // Plain names, A to Z, the plain link last: listed, not ranked.
+  const spots = funnel
+    ? [...funnel.opened_by_spot].sort((a, b) =>
+        a.spot === null ? 1 : b.spot === null ? -1 : a.spot.localeCompare(b.spot))
+    : [];
   const days = funnel
-    ? funnel.days.filter((d) => FUNNEL_STEPS.some((s) => count(d, s) > 0)).sort((a, b) => b.date.localeCompare(a.date))
+    ? funnel.by_day.filter((d) => FUNNEL_STEPS.some((s) => count(d, s) > 0)).sort((a, b) => b.date.localeCompare(a.date))
     : [];
 
   return (
@@ -140,6 +139,13 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
               );
             })}
           </ol>
+
+          {spots.length > 0 && (
+            <p className="text-xs text-gray-600" data-testid="funnel-spots">
+              Opened from:{' '}
+              {spots.map((sp) => `${sp.spot ?? 'the link, no QR spot'} ${sp.opened}`).join(', ')}
+            </p>
+          )}
 
           {days.length > 0 ? (
             <div className="overflow-x-auto">
