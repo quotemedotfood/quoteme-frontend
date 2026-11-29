@@ -4674,3 +4674,80 @@ export async function setAdminWineProducerEverywhere(id: string, everywhere: boo
     body: JSON.stringify({ everywhere }),
   });
 }
+
+// ── Suggested duplicate producers (QM admin Brands, Duplicates tab, Moose 11-28) ──
+// Api::V1::Admin::BrandDuplicatesController (QuoteMe #1077). Producers only.
+// A merge moves wines by brand id (Beverages::ProducerMerge), never by name.
+
+export interface AdminDuplicateBrand {
+  id: string;
+  name: string;
+  aliases: string[];
+  wines: number;
+  /** What else this producer holds; any here and it cannot be merged away. */
+  holds: string[];
+}
+
+export interface AdminDuplicateGroup {
+  ids: string[];
+  /** "name": the same name once winery words are left out. "outside_id": the same outside id from one source. */
+  reasons: Array<'name' | 'outside_id'>;
+  brands: AdminDuplicateBrand[];
+}
+
+export interface AdminDuplicateMerged {
+  id: string;
+  name: string;
+  keep_id: string;
+  keep_name: string | null;
+  at: string;
+}
+
+export interface AdminDuplicateDismissed {
+  ids: string[];
+  names: Array<string | null>;
+  at: string;
+}
+
+export interface AdminBrandDuplicates {
+  groups: AdminDuplicateGroup[];
+  merged: AdminDuplicateMerged[];
+  dismissed: AdminDuplicateDismissed[];
+  count: number;
+}
+
+export async function getAdminBrandDuplicates(): Promise<ApiResponse<AdminBrandDuplicates>> {
+  return fetchWithAuth('/api/v1/admin/brand_duplicates');
+}
+
+export async function getAdminBrandDuplicateCount(): Promise<ApiResponse<{ count: number }>> {
+  return fetchWithAuth('/api/v1/admin/brand_duplicates/count');
+}
+
+export async function mergeAdminBrandDuplicates(keepId: string, mergeIds: string[]): Promise<ApiResponse<{ merged: number; keep_id: string; count: number }>> {
+  return fetchWithAuth('/api/v1/admin/brand_duplicates/merge', {
+    method: 'POST',
+    body: JSON.stringify({ keep_id: keepId, merge_ids: mergeIds }),
+  });
+}
+
+export async function undoAdminBrandMerge(brandId: string): Promise<ApiResponse<{ producers: number; count: number }>> {
+  return fetchWithAuth('/api/v1/admin/brand_duplicates/undo', {
+    method: 'POST',
+    body: JSON.stringify({ brand_id: brandId }),
+  });
+}
+
+export async function dismissAdminBrandDuplicates(ids: string[]): Promise<ApiResponse<{ dismissed: string[]; count: number }>> {
+  return fetchWithAuth('/api/v1/admin/brand_duplicates/dismiss', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function undismissAdminBrandDuplicates(ids: string[]): Promise<ApiResponse<{ undismissed: string[]; count: number }>> {
+  return fetchWithAuth('/api/v1/admin/brand_duplicates/undismiss', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}

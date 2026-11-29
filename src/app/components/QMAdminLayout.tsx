@@ -36,6 +36,7 @@ import logoSquare from '/src/assets/e549e7d27b183e98e791f43494c715b8cc6ce7e9.png
 import { useAuth } from '../contexts/AuthContext';
 import { isImpersonating } from '../utils/impersonate';
 import { FeedbackNavBadge } from './admin/FeedbackNavBadge';
+import { BrandDuplicatesNavBadge } from './admin/BrandDuplicatesNavBadge';
 import { useQmAdminTheme } from './admin/qmAdminTheme';
 import type { ComponentType } from 'react';
 
@@ -61,7 +62,8 @@ const navItems: Array<{ icon: typeof LayoutDashboard; label: string; path: strin
   { icon: Camera, label: 'Bottle list photos', path: '/qm-admin/bottle-list-photos' },
   { icon: ChefHat, label: 'Chefs', path: '/qm-admin/chefs' },
   { icon: Cpu, label: 'Matching', path: '/qm-admin/matching-engine' },
-  { icon: Tag, label: 'Brands', path: '/qm-admin/brands' },
+  // Brands carries a count of suggested duplicate producers to check (Moose 11-28).
+  { icon: Tag, label: 'Brands', path: '/qm-admin/brands', badge: BrandDuplicatesNavBadge },
   // Wine brands (producers) with the Everywhere tick (Moose 11-23).
   { icon: Wine, label: 'Wine producers', path: '/qm-admin/wine-producers' },
   { icon: ShieldCheck, label: 'Ingestion Rules', path: '/qm-admin/brand-rules' },
