@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Search, Plus, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -14,12 +14,19 @@ import {
 import { getAdminBrands, createAdminBrand, AdminBrand } from '../../services/adminApi';
 import { AdminEmptyState } from './_adminEmptyState';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
+import { BrandDuplicatesTab } from './_brandDuplicatesTab';
+
+const tabBtn = (on: boolean) =>
+  `px-3 py-1.5 rounded-full text-sm border ${on ? 'bg-[#2A2A2A] text-white border-[#2A2A2A]' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'}`;
 
 type SortField = 'name' | 'status' | 'created_at';
 type SortDir = 'asc' | 'desc';
 
 export function QMAdminBrands() {
   const navigate = useNavigate();
+  // ?tab=duplicates opens the Duplicates tab (Moose 11-28).
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'duplicates' ? 'duplicates' : 'all';
   const [brands, setBrands] = useState<AdminBrand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +113,16 @@ export function QMAdminBrands() {
         </Button>
       </div>
 
+      <div className="flex gap-2 mb-5" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'all'} className={tabBtn(tab === 'all')} onClick={() => setParams({})}>
+          All brands
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'duplicates'} className={tabBtn(tab === 'duplicates')} onClick={() => setParams({ tab: 'duplicates' })}>
+          Duplicates
+        </button>
+      </div>
+
+      {tab === 'duplicates' ? <BrandDuplicatesTab /> : (<>
       {/* Create Form */}
       {showCreate && (
         <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
@@ -175,6 +192,7 @@ export function QMAdminBrands() {
           </div>
         </div>
       )}
+      </>)}
     </div>
   );
 }
