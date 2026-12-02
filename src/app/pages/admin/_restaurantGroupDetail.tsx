@@ -28,6 +28,7 @@ import {
   AdminRestaurantGroupBilling,
   AdminRestaurant,
 } from '../../services/adminApi';
+import { StripeCustomerLine } from '../../components/admin/StripeCustomerLine';
 
 /** Name and email are set, so the group can be sent a payment link. */
 export function hasGroupAdminContact(g: { admin_name?: string | null; admin_email?: string | null } | null | undefined): boolean {
@@ -273,6 +274,7 @@ export function RestaurantGroupDetail({
 
   return (
     <div className="space-y-4" data-testid="restaurant-group-detail">
+      <StripeCustomerLine accountType="group" accountId={detail.id} value={detail.stripe_customer} />
       {/* The group admin: who runs the group and pays for it. */}
       <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 space-y-2" data-testid="group-admin-contact">
         <div className="flex items-center justify-between gap-2">

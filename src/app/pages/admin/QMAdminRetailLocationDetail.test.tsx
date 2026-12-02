@@ -22,6 +22,10 @@ const m = vi.hoisted(() => ({
   createAdminRetailLocation: vi.fn(),
   // The History card on the page reads a day; an empty one here.
   getAdminRetailLocationHistory: vi.fn(() => Promise.resolve({ data: { date: '2026-11-20', today: '2026-11-20', time_zone: 'America/Denver', entries: [] } })),
+  // The Funnel card (#518) and the Stripe line (row 117) on the page.
+  FUNNEL_STEPS: ['opened', 'started', 'understood', 'picks', 'presented'],
+  getAdminRetailLocationFunnel: vi.fn(),
+  retryAdminStripeCustomer: vi.fn(),
 }));
 vi.mock('../../services/adminApi', () => m);
 
@@ -43,6 +47,11 @@ const store = (extra: Record<string, unknown> = {}) => ({
 
 function show(s = store()) {
   m.getAdminRetailLocation.mockResolvedValue({ data: s });
+  m.getAdminRetailLocationFunnel.mockResolvedValue({ data: {
+    from: '2026-11-20', to: '2026-11-20', time_zone: 'America/Denver',
+    steps: ['opened', 'started', 'understood', 'picks', 'presented'],
+    totals: { opened: 0, started: 0, understood: 0, picks: 0, presented: 0 }, by_day: [], opened_by_spot: [],
+  } });
   m.getAdminRestaurantGroups.mockResolvedValue({ data: [{ id: 'g1', name: 'Total Beverage Group', status: 'active', restaurant_count: 0, created_at: '' }] });
   render(<MemoryRouter><RetailLocationDetail locationId="s1" /></MemoryRouter>);
 }

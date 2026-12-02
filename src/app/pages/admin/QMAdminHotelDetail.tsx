@@ -28,6 +28,7 @@ import {
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 import { roomServiceLabel } from './QMAdminHotels';
 import { AddMenuButton, MenuDrawerHost } from './_menuUploadSection';
+import { StripeCustomerLine } from '../../components/admin/StripeCustomerLine';
 
 type RoomService = 'yes' | 'no' | 'unknown';
 
@@ -175,6 +176,7 @@ export function HotelDetail({ hotelId }: { hotelId: string }) {
           {hotel.name}
         </h1>
         <p className="text-sm text-gray-500 mt-1">{where(hotel.city, hotel.state) || 'No city yet'}</p>
+        <StripeCustomerLine accountType="hotel" accountId={hotel.id} value={hotel.stripe_customer} />
       </div>
 
       <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 space-y-2">
