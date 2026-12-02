@@ -138,6 +138,7 @@ export interface AdminDistributor {
 }
 
 export interface AdminDistributorDetail extends AdminDistributor {
+  stripe_customer?: AdminStripeCustomer | null;
   order_days: string | null;
   minimum_order_cents: number;
   // P0-2b: qm-admin quota lever fields (serialize_detail). effective_quota is
@@ -546,6 +547,7 @@ export interface PairmeFlow {
 }
 
 export interface AdminRestaurantDetail {
+  stripe_customer?: AdminStripeCustomer | null;
   id: string;
   name: string;
   address_line_1: string | null;
@@ -2352,6 +2354,7 @@ export interface AdminRestaurantGroupBilling {
 }
 
 export interface AdminRestaurantGroupDetail extends AdminRestaurantGroup {
+  stripe_customer?: AdminStripeCustomer | null;
   billing?: AdminRestaurantGroupBilling | null;
   restaurants: Array<{
     id: string;
@@ -2457,6 +2460,7 @@ export interface AdminHotel {
 }
 
 export interface AdminHotelDetail extends AdminHotel {
+  stripe_customer?: AdminStripeCustomer | null;
   outlets: Array<{
     id: string;
     name: string;
@@ -2562,6 +2566,7 @@ export interface AdminRetailBilling {
 }
 
 export interface AdminRetailLocationDetail extends AdminRetailLocation {
+  stripe_customer?: AdminStripeCustomer | null;
   logo_url: string | null;
   /** The store's Stripe plan, or null until it is linked. */
   billing?: AdminRetailBilling | null;
@@ -4777,4 +4782,22 @@ export async function undismissAdminBrandDuplicates(ids: string[]): Promise<ApiR
     method: 'POST',
     body: JSON.stringify({ ids }),
   });
+}
+
+// QM ADMIN WRITES TO STRIPE (Moose 12-02, row 117). Each account's Stripe
+// line, from Billing::StripeCustomers.state on the backend.
+export type AdminStripeAccountType = 'restaurant' | 'store' | 'group' | 'distributor' | 'hotel';
+
+export interface AdminStripeCustomer {
+  state: 'none' | 'waiting' | 'synced' | 'failed';
+  stripe_customer_id: string | null;
+  synced_at: string | null;
+  error: string | null;
+}
+
+export async function retryAdminStripeCustomer(
+  type: AdminStripeAccountType,
+  id: string,
+): Promise<ApiResponse<{ result: string; stripe_customer: AdminStripeCustomer }>> {
+  return fetchWithAuth(`/api/v1/admin/stripe_customers/${type}/${id}/sync`, { method: 'POST' });
 }

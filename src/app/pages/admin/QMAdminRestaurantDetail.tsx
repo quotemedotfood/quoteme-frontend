@@ -35,6 +35,7 @@ import { SendPairmeInfo } from './_sendPairmeInfo';
 import { PairmeInfoSent } from './_pairmeInfoSent';
 import { PairmeFlowCard } from '../../components/PairmeFlowCard';
 import { handleImpersonate, handleImpersonateChef } from '../../utils/impersonate';
+import { StripeCustomerLine } from '../../components/admin/StripeCustomerLine';
 
 const CONTACT_ROLE_OPTIONS = [
   { value: 'chef', label: 'Chef' },
@@ -318,6 +319,7 @@ export function QMAdminRestaurantDetailPage() {
             </button>
           </div>
         )}
+        <StripeCustomerLine accountType="restaurant" accountId={restaurant.id} value={restaurant.stripe_customer} />
         {nameError && (
           <p role="alert" className="text-sm text-red-600 mt-1">
             {nameError}

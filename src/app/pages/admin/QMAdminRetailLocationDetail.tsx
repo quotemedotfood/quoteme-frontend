@@ -36,6 +36,7 @@ import { StoreLinkCard } from './_storeLinkCard';
 import { StoreHistoryCard } from './_storeHistoryCard';
 import { StoreFunnelCard } from './_storeFunnelCard';
 import { PairmeFlowCard } from '../../components/PairmeFlowCard';
+import { StripeCustomerLine } from '../../components/admin/StripeCustomerLine';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -265,6 +266,7 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
           {store.name}
         </h1>
         <RetailStatusPill status={store.status} />
+        <StripeCustomerLine accountType="store" accountId={store.id} value={store.stripe_customer} />
         <Button
           size="sm"
           variant="ghost"

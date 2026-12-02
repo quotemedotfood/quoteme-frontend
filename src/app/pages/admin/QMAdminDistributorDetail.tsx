@@ -44,6 +44,7 @@ import { regionsForCountry } from '../../constants/regions';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 import { DistributorCustomersSection } from '../../components/admin/DistributorCustomersSection';
 import { RepTabletLinkControl } from '../../components/admin/RepTabletLinkControl';
+import { StripeCustomerLine } from '../../components/admin/StripeCustomerLine';
 
 // ─── StatesServedEditor ───────────────────────────────────────────────────────
 // Chip-based multi-select for the region codes served (US states/DC or CA
@@ -529,6 +530,7 @@ export function QMAdminDistributorDetailPage() {
           <h1 className="text-2xl font-bold text-[#2A2A2A]" style={{ fontFamily: "'Playfair Display', serif" }}>
             {dist.name}
           </h1>
+          <StripeCustomerLine accountType="distributor" accountId={dist.id} value={dist.stripe_customer} />
           <div className="flex items-center gap-3 text-sm text-[#4F4F4F] mt-1">
             {dist.email_domain && <span>{dist.email_domain}</span>}
             {dist.region && <span>· {dist.region}</span>}
