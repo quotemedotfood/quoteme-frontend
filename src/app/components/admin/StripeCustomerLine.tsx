@@ -1,10 +1,12 @@
 // THE STRIPE LINE on an account page (Moose 12-02, Loose Ends row 117: QM
 // admin writes to Stripe). Shows whether the account's Stripe customer holds
-// what QM admin holds, and offers Retry when the last try failed.
+// what QM admin holds, and offers Retry when the last try failed. An account
+// with no customer gets Create in Stripe (Moose 12-02: a customer comes from
+// adding a real user or this button; most accounts are placeholders).
 //
 // READS: stripe_customer in the account's detail payload
 // (Billing::StripeCustomers.state on the backend). WRITES: nothing itself;
-// Retry calls POST /api/v1/admin/stripe_customers/:type/:id/sync, which
+// Create in Stripe and Retry call POST /api/v1/admin/stripe_customers/:type/:id/sync, which
 // queues the sync again and answers the new line.
 import { useEffect, useState } from 'react';
 import { Button } from '../ui/button';
@@ -67,7 +69,7 @@ export function StripeCustomerLine({
       {line.state === 'failed' && line.error && <span className="text-xs text-red-700">{line.error}</span>}
       {(line.state === 'failed' || line.state === 'none') && (
         <Button variant="ghost" size="sm" className="text-xs text-[#7FAEC2] h-7" disabled={busy} onClick={retry}>
-          {busy ? 'Sending' : 'Retry'}
+          {busy ? 'Sending' : line.state === 'none' ? 'Create in Stripe' : 'Retry'}
         </Button>
       )}
       {problem && <span role="alert" className="text-xs text-red-700">{problem}</span>}
