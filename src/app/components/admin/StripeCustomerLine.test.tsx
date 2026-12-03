@@ -38,6 +38,17 @@ describe('StripeCustomerLine', () => {
     expect(retry).toHaveBeenCalledWith('store', 's1');
   });
 
+  it('offers Create in Stripe on an account with no customer, and it asks for this account', async () => {
+    retry.mockResolvedValue({ data: { result: 'queued', stripe_customer: line('waiting') } });
+    render(<StripeCustomerLine accountType="restaurant" accountId="r1" value={line('none')} />);
+    expect(screen.getByText('Not in Stripe yet')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create in Stripe' }));
+    await waitFor(() => expect(screen.getByText('Waiting for Stripe')).toBeTruthy());
+    expect(retry).toHaveBeenCalledWith('restaurant', 'r1');
+  });
+
   it('shows nothing when the payload has no Stripe line (a non-admin view)', () => {
     const { container } = render(<StripeCustomerLine accountType="group" accountId="g1" value={null} />);
     expect(container.innerHTML).toBe('');
