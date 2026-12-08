@@ -45,6 +45,19 @@ describe('timeout budget', () => {
     expect(SLOW_TIMEOUT_MS).toBe(120_000);
   });
 
+  it('gives the synchronous menu read the slow budget', () => {
+    // A two-page menu with a wine list took 48.7s server-side; 30s aborted it.
+    expect(timeoutForEndpoint('https://example.test/api/v1/menus/extract_text'))
+      .toBe(SLOW_TIMEOUT_MS);
+  });
+
+  it('keeps the async menu kickoff and status poll on the default budget', () => {
+    expect(timeoutForEndpoint('https://example.test/api/v1/menus/extractions'))
+      .toBe(DEFAULT_TIMEOUT_MS);
+    expect(timeoutForEndpoint('https://example.test/api/v1/menus/abc/status'))
+      .toBe(DEFAULT_TIMEOUT_MS);
+  });
+
   it('does NOT grant the slow budget by prefix', () => {
     // Enumerated, not pattern-matched: a sibling endpoint under the same prefix
     // must not inherit a 2-minute budget just by living next door.
