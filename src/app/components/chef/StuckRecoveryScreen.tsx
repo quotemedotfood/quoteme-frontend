@@ -1,9 +1,14 @@
 // c144 — Stuck-state recovery UI (Screen 14 equivalent).
 // Mounts inside ChefStatusPage when the 60-second polling timeout fires.
 // Three escape paths per design-lock spec:
-//   (a) Email menu directly to support
+//   (a) Just email me the finished quote — email capture; the job emails the
+//       read-only quote link (GuestQuoteMailer#quote_ready) when it lands
 //   (b) Go back and try again (back to /chef/pull/entry, menu text preserved)
-//   (c) Wait it out — email-capture so chef gets a notification when quote lands
+//   (c) Let me know when it's ready to adjust — browser notification from this
+//       tab; the status page keeps polling and opens the quote when done
+// Moose 2026-12-08: path (a) used to be a mailto to the quote's rep. On demo
+// that rep is the seeded persona Marcus Rivera, so it is gone; the chef wants
+// the quote sent to them, not their menu sent to someone else.
 //
 // Copy doctrine: calm, operational, never panicked.
 // BANNED WORDS: AI, intelligent, automated, platform, ecosystem.
@@ -13,6 +18,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { notifyGuestQuoteByEmail } from '../../services/api';
+import { requestReadyNotice, type ReadyNoticeResult } from '../../utils/quoteReadyNotice';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -21,10 +27,7 @@ import { notifyGuestQuoteByEmail } from '../../services/api';
 // ChefEntryPage reads this key to restore text when chef arrives via path (b).
 export const MENU_DRAFT_KEY = 'quoteme_menu_draft';
 
-// Canonical support address — Marcus is a demo persona, not a real inbox.
-// Per Justin's directive (2026-05-22): path (a) mailto routes to the actual
-// rep on the chef's quote (repEmail prop). When no rep is on file, path (a)
-// is hidden entirely; the tertiary "Need help?" link below falls back here.
+// Canonical support address for the tertiary "Need help?" link.
 const SUPPORT_EMAIL = 'support@quoteme.food';
 
 const headlineStyle: React.CSSProperties = { fontFamily: "'Playfair Display', serif" };
@@ -34,36 +37,20 @@ const headlineStyle: React.CSSProperties = { fontFamily: "'Playfair Display', se
 export interface StuckRecoveryScreenProps {
   /** Quote ID being polled — used for mailto subject line */
   quoteId?: string;
-  /** Rep's email from quote binding. When absent, path (a) is hidden. */
-  repEmail?: string;
-  /** Rep's display name. Used in button label when path (a) is shown. */
-  repName?: string;
-  /** Called when chef picks path (c) and submits an email for notification */
+  /** Called when chef picks path (a) and submits an email for the finished quote */
   onWaitItOut?: (email: string) => void;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function StuckRecoveryScreen({ quoteId, repEmail, repName, onWaitItOut }: StuckRecoveryScreenProps) {
+export function StuckRecoveryScreen({ quoteId, onWaitItOut }: StuckRecoveryScreenProps) {
   const navigate = useNavigate();
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySent, setNotifySent] = useState(false);
   const [notifySubmitting, setNotifySubmitting] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [activePath, setActivePath] = useState<'a' | 'b' | 'c' | null>(null);
-
-  // ── Path (a): mailto to the rep on the chef's quote ─────────────────────
-  // Only rendered when repEmail is on file. mailto target is data-driven.
-  function handleEmailRep() {
-    if (!repEmail) return;
-    setActivePath('a');
-    const savedMenu = localStorage.getItem(MENU_DRAFT_KEY) ?? '';
-    const subject = encodeURIComponent('Menu needs help');
-    const body = encodeURIComponent(
-      `Hi${repName ? ` ${repName}` : ''}, my menu didn't finish processing. Could you take a look?\n\nQuote ID: ${quoteId ?? 'unknown'}\n\n---\n${savedMenu}`,
-    );
-    window.location.href = `mailto:${repEmail}?subject=${subject}&body=${body}`;
-  }
+  const [noticeResult, setNoticeResult] = useState<ReadyNoticeResult | null>(null);
 
   // ── Path (b): go back and try again ────────────────────────────────────
   function handleTryAgain() {
@@ -75,7 +62,14 @@ export function StuckRecoveryScreen({ quoteId, repEmail, repName, onWaitItOut }:
     });
   }
 
-  // ── Path (c): wait it out ───────────────────────────────────────────────
+  // ── Path (c): ping me here when it's ready to adjust ───────────────────
+  async function handleNotifyWhenReady() {
+    setActivePath('c');
+    if (!quoteId) return;
+    setNoticeResult(await requestReadyNotice(quoteId));
+  }
+
+  // ── Path (a): just email me the finished quote ─────────────────────────
   // POST the address to the backend so the "we'll email you when ready"
   // promise is actually kept (the job — or the endpoint itself if the quote
   // already resolved — sends the email, race-safe and once-only). localStorage
@@ -147,53 +141,10 @@ export function StuckRecoveryScreen({ quoteId, repEmail, repName, onWaitItOut }:
           </p>
         </div>
 
-        {/* Escape path (a) — email the rep on the quote. Hidden when no rep on file. */}
-        {repEmail && (
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={handleEmailRep}
-              className={`w-full border rounded-xl px-5 py-4 text-left transition-colors ${
-                activePath === 'a'
-                  ? 'border-[#E5A84B] bg-[#FFFBF5]'
-                  : 'border-[#E8E8E8] hover:border-[#E5A84B] hover:bg-[#FFFBF5]'
-              }`}
-            >
-              <p className="font-medium text-[#2A2A2A] text-sm mb-0.5">
-                Send {repName ?? 'your rep'} the menu directly
-              </p>
-              <p className="text-[#9E9E9E] text-xs leading-relaxed">
-                Opens your email with the menu ready to go. They'll take
-                it from here.
-              </p>
-            </button>
-          </div>
-        )}
-
-        {/* Escape path (b) — go back and try again */}
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={handleTryAgain}
-            className={`w-full border rounded-xl px-5 py-4 text-left transition-colors ${
-              activePath === 'b'
-                ? 'border-[#E5A84B] bg-[#FFFBF5]'
-                : 'border-[#E8E8E8] hover:border-[#E5A84B] hover:bg-[#FFFBF5]'
-            }`}
-          >
-            <p className="font-medium text-[#2A2A2A] text-sm mb-0.5">
-              Go back and try again
-            </p>
-            <p className="text-[#9E9E9E] text-xs leading-relaxed">
-              Something went wrong, head back and try again.
-            </p>
-          </button>
-        </div>
-
-        {/* Escape path (c) — wait it out */}
+        {/* Escape path (a) — just email me the finished quote */}
         <div
           className={`border rounded-xl px-5 py-4 transition-colors ${
-            activePath === 'c'
+            activePath === 'a'
               ? 'border-[#E5A84B] bg-[#FFFBF5]'
               : 'border-[#E8E8E8]'
           }`}
@@ -201,24 +152,23 @@ export function StuckRecoveryScreen({ quoteId, repEmail, repName, onWaitItOut }:
           <button
             type="button"
             className="w-full text-left"
-            onClick={() => setActivePath(activePath === 'c' ? null : 'c')}
+            onClick={() => setActivePath(activePath === 'a' ? null : 'a')}
           >
             <p className="font-medium text-[#2A2A2A] text-sm mb-0.5">
-              Wait it out
+              Just email me the finished quote
             </p>
             <p className="text-[#9E9E9E] text-xs leading-relaxed">
-              Leave the tab or close it. We'll email you when the quote is
-              ready.
+              I don't need to change anything. Close the tab; we'll email
+              you the quote when it's done.
             </p>
           </button>
 
-          {activePath === 'c' && (
+          {activePath === 'a' && (
             <div className="mt-4">
               {notifySent ? (
                 <p className="text-sm text-[#4F4F4F]">
-                  Got it. We'll send the quote to{' '}
-                  <span className="font-medium">{notifyEmail}</span> when
-                  it's ready.
+                  Got it. We'll email the finished quote to{' '}
+                  <span className="font-medium">{notifyEmail}</span>.
                 </p>
               ) : (
                 <form onSubmit={handleNotifySubmit} className="flex flex-col gap-3">
@@ -244,7 +194,7 @@ export function StuckRecoveryScreen({ quoteId, repEmail, repName, onWaitItOut }:
                     disabled={notifySubmitting}
                     className="w-full bg-[#F2993D] hover:bg-[#E8953A] text-white rounded-lg px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-60"
                   >
-                    {notifySubmitting ? 'Saving…' : 'Notify me'}
+                    {notifySubmitting ? 'Saving…' : 'Email me the quote'}
                   </button>
                 </form>
               )}
@@ -252,6 +202,52 @@ export function StuckRecoveryScreen({ quoteId, repEmail, repName, onWaitItOut }:
           )}
         </div>
 
+        {/* Escape path (b) — go back and try again */}
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleTryAgain}
+            className={`w-full border rounded-xl px-5 py-4 text-left transition-colors ${
+              activePath === 'b'
+                ? 'border-[#E5A84B] bg-[#FFFBF5]'
+                : 'border-[#E8E8E8] hover:border-[#E5A84B] hover:bg-[#FFFBF5]'
+            }`}
+          >
+            <p className="font-medium text-[#2A2A2A] text-sm mb-0.5">
+              Go back and try again
+            </p>
+            <p className="text-[#9E9E9E] text-xs leading-relaxed">
+              Something went wrong, head back and try again.
+            </p>
+          </button>
+        </div>
+
+        {/* Escape path (c) — ping me in this tab when it's ready to adjust */}
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleNotifyWhenReady}
+            className={`w-full border rounded-xl px-5 py-4 text-left transition-colors ${
+              activePath === 'c'
+                ? 'border-[#E5A84B] bg-[#FFFBF5]'
+                : 'border-[#E8E8E8] hover:border-[#E5A84B] hover:bg-[#FFFBF5]'
+            }`}
+          >
+            <p className="font-medium text-[#2A2A2A] text-sm mb-0.5">
+              Let me know when it's ready to adjust
+            </p>
+            <p className="text-[#9E9E9E] text-xs leading-relaxed">
+              Keep this tab open. It opens the quote as soon as it's done.
+            </p>
+          </button>
+          {activePath === 'c' && noticeResult && (
+            <p className="text-sm text-[#4F4F4F] px-1">
+              {noticeResult === 'granted'
+                ? "Done. We'll send a browser notification when it's ready, even if you switch tabs."
+                : "Your browser won't show notifications, so keep this tab open. It opens the quote when it's done."}
+            </p>
+          )}
+        </div>
         {/* Tertiary — quiet support fallback. Shown always so chef has an out. */}
         <p className="text-center text-xs text-[#9E9E9E]">
           Need help?{' '}
