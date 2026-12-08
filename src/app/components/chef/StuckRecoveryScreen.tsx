@@ -1,5 +1,5 @@
 // c144 — Stuck-state recovery UI (Screen 14 equivalent).
-// Mounts inside ChefStatusPage when the 60-second polling timeout fires.
+// Mounts inside ChefStatusPage when the stuck timer fires (estimate x 1.5, at least 3 min).
 // Three escape paths per design-lock spec:
 //   (a) Just email me the finished quote — email capture; the job emails the
 //       read-only quote link (GuestQuoteMailer#quote_ready) when it lands

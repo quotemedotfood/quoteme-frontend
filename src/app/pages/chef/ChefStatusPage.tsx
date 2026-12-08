@@ -4,13 +4,14 @@ import { getGuestQuote, getChefQuote, notifyGuestQuoteByEmail } from '../../serv
 import { StuckRecoveryScreen, MENU_DRAFT_KEY } from '../../components/chef/StuckRecoveryScreen';
 import { isQuoteComplete } from '../../utils/quoteStatus';
 import { fireReadyNoticeIfRequested } from '../../utils/quoteReadyNotice';
+import { loadEstimate, stuckAfterMs } from '../../utils/quoteEstimate';
+import { QuoteWaitDetails } from '../../components/chef/QuoteWaitDetails';
 
 // ─── Timeout threshold ────────────────────────────────────────────────────────
-// If the quote hasn't resolved within STUCK_AFTER_MS milliseconds, transition
+// If the quote hasn't resolved within stuckAfterMs(estimate) (estimate x 1.5, at least 3 min), transition
 // to the stuck-state recovery UI (Screen 14). Agent A's c133 work may also
 // call the parent's onTimeout prop if this page is embedded; the timeout here
 // acts as a self-contained fallback in case ChefStatusPage is reached directly.
-const STUCK_AFTER_MS = 60_000;
 
 const headlineStyle: React.CSSProperties = { fontFamily: "'Playfair Display', serif" };
 
@@ -178,10 +179,10 @@ export const SIGN_IN_HREF = '/auth' as const;
 // ─── Props (Agent A integration surface) ─────────────────────────────────────
 // Agent A's c133 timeout work can pass `onTimeout` via router state or as a
 // prop if ChefStatusPage is ever rendered as a child component. When the
-// self-contained 60s timer fires, `onTimeout` is called first so Agent A's
+// self-contained stuck timer fires, `onTimeout` is called first so Agent A's
 // code can run any cleanup; if absent the recovery screen renders directly.
 export interface ChefStatusPageProps {
-  /** Called when STUCK_AFTER_MS elapses without a resolved quote. */
+  /** Called when the stuck timer elapses without a resolved quote. */
   onTimeout?: () => void;
 }
 
@@ -192,9 +193,15 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
 
   // c143 — step indices: 0=Reading, 1=Matching, 2=Building
   // currentStep tracks which step is currently active (0-based).
-  // c144 — isStuck flips when the 60s stuck-timer fires; switches to StuckRecoveryScreen.
+  // c144 — isStuck flips when the stuck timer fires; switches to StuckRecoveryScreen.
   // B01 — isSessionExpired flips when a 401 is received; stops polling + shows expired UI.
   const [currentStep, setCurrentStep] = useState(0);
+  // How long this menu should take (StartNewQuotePage / ChefEntryPage pass it
+  // in router state; sessionStorage keeps it across a reload). Drives the
+  // copy and the stuck timer.
+  const [estimate] = useState(() => loadEstimate(id, location.state));
+  const [stage, setStage] = useState<string | null>(null);
+  const [progress, setProgress] = useState<unknown>(null);
   const [distributorName, setDistributorName] = useState<string | null>(null);
   const [isStuck, setIsStuck] = useState(false);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
@@ -242,17 +249,17 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // c144 — 60s stuck-state timer. Fires StuckRecoveryScreen and calls any
+  // c144 — stuck-state timer (estimate x 1.5, at least 3 min). Fires StuckRecoveryScreen and calls any
   // external onTimeout handler.
   useEffect(() => {
     stuckTimerRef.current = setTimeout(() => {
       onTimeout?.();
       setIsStuck(true);
-    }, STUCK_AFTER_MS);
+    }, stuckAfterMs(estimate));
     return () => {
       if (stuckTimerRef.current) clearTimeout(stuckTimerRef.current);
     };
-  }, [onTimeout]);
+  }, [onTimeout, estimate]);
 
   // Small delay so step 2→3 completes visually before navigating
   const FINAL_STEP_DISPLAY_MS = 600;
@@ -331,6 +338,8 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
 
         // Track 22: drive step progression from real backend processing_stage.
         const stage = res.data.processing_stage;
+        setStage(stage ?? null);
+        setProgress((res.data as { processing_progress?: unknown }).processing_progress ?? null);
 
         if (stage) {
           // Stage-driven path — quote was created via the async Track 22 flow.
@@ -496,9 +505,6 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
           >
             Building your quote
           </h1>
-          <p className="text-[#4F4F4F] text-sm">
-            This usually takes about 30-60 seconds.
-          </p>
         </div>
 
         {/* Step list */}
@@ -512,6 +518,8 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
             />
           ))}
         </div>
+
+        <QuoteWaitDetails quoteId={id} estimate={estimate} stage={stage} progress={progress} />
       </div>
 
       <style>{`

@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router';
 import { Upload, Loader2 } from 'lucide-react';
+import { MenuReadingProgress } from '../../components/MenuReadingProgress';
+import { estimateFromIngredientCount, countIngredientsInText } from '../../utils/quoteEstimate';
 import { createGuestQuote, extractMenuText } from '../../services/api';
 import { useUser } from '../../contexts/UserContext';
 import { MultiRestaurantConfirmModal, type ExistingRestaurant } from '../../components/MultiRestaurantConfirmModal';
@@ -257,7 +259,9 @@ export function ChefEntryPage() {
       }
 
       sessionStorage.setItem(RECENT_QUOTE_KEY, res.data!.quote_id);
-      navigate(`/chef/status/${res.data!.quote_id}`);
+      navigate(`/chef/status/${res.data!.quote_id}`, {
+        state: { estimate: estimateFromIngredientCount(countIngredientsInText(pasteText)) },
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
@@ -341,10 +345,7 @@ export function ChefEntryPage() {
             onDrop={handleDrop}
           >
             {isExtracting ? (
-              <div className="flex flex-col items-center gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-[#A5CFDD]" />
-                <p className="text-sm text-gray-600">Reading menu...</p>
-              </div>
+              <MenuReadingProgress active={isExtracting} />
             ) : (
               <>
                 <Upload className="w-6 h-6 text-[#A5CFDD] mx-auto mb-2" />
