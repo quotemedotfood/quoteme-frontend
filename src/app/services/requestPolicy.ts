@@ -62,6 +62,12 @@ export const SLOW_ENDPOINTS: readonly string[] = [
   // (GET .../menu_uploads/:menu_id), which is cheap, so the longer ceiling
   // costs nothing there.
   '/menu_uploads',
+  // Synchronous menu read (BE MenusController#extract_text: Claude reads the
+  // whole PDF, photo or link before answering). Guests and chefs use it; reps
+  // use the async /menus/extractions instead. A two-page menu with a wine list
+  // took 48.7s on 2026-12-08, all three tries finished 200 on the server, and
+  // the 30s ceiling threw every answer away.
+  '/api/v1/menus/extract_text',
 ];
 
 export function timeoutForEndpoint(url: string): number {
