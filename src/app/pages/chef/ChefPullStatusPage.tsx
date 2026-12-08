@@ -19,6 +19,7 @@ import { getPullQuote, type PullQuoteDistributor } from '../../services/api';
 import { StuckRecoveryScreen, MENU_DRAFT_KEY } from '../../components/chef/StuckRecoveryScreen';
 import { PullDistributorAnchor } from '../../components/chef/PullDistributorAnchor';
 import { isQuoteNotFoundResponse } from './ChefStatusPage';
+import { fireReadyNoticeIfRequested } from '../../utils/quoteReadyNotice';
 
 // ─── Timeout threshold ────────────────────────────────────────────────────────
 const STUCK_AFTER_MS = 60_000;
@@ -199,6 +200,7 @@ export function ChefPullStatusPage() {
             stuckTimerRef.current = null;
           }
           localStorage.removeItem(MENU_DRAFT_KEY);
+          fireReadyNoticeIfRequested(id);
           setCurrentStep(2);
           setTimeout(() => {
             navigate(`/chef/pull/receipt/${id}`, {
@@ -221,8 +223,6 @@ export function ChefPullStatusPage() {
   }, [id, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const distributorName = distributor?.name ?? null;
-  const repEmail = distributor?.rep?.email;
-  const repName = distributor?.rep?.name;
 
   const steps = buildSteps(distributorName);
 
@@ -236,7 +236,7 @@ export function ChefPullStatusPage() {
     return (
       <>
         <PullDistributorAnchor distributor={distributor} />
-        <StuckRecoveryScreen quoteId={id} repEmail={repEmail} repName={repName} />
+        <StuckRecoveryScreen quoteId={id} />
       </>
     );
   }

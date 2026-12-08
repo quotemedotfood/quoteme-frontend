@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router';
 import { getGuestQuote, getChefQuote, notifyGuestQuoteByEmail } from '../../services/api';
 import { StuckRecoveryScreen, MENU_DRAFT_KEY } from '../../components/chef/StuckRecoveryScreen';
 import { isQuoteComplete } from '../../utils/quoteStatus';
+import { fireReadyNoticeIfRequested } from '../../utils/quoteReadyNotice';
 
 // ─── Timeout threshold ────────────────────────────────────────────────────────
 // If the quote hasn't resolved within STUCK_AFTER_MS milliseconds, transition
@@ -192,12 +193,9 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
   // c143 — step indices: 0=Reading, 1=Matching, 2=Building
   // currentStep tracks which step is currently active (0-based).
   // c144 — isStuck flips when the 60s stuck-timer fires; switches to StuckRecoveryScreen.
-  // repEmail/repName surface to StuckRecoveryScreen path (a) when on file.
   // B01 — isSessionExpired flips when a 401 is received; stops polling + shows expired UI.
   const [currentStep, setCurrentStep] = useState(0);
   const [distributorName, setDistributorName] = useState<string | null>(null);
-  const [repEmail, setRepEmail] = useState<string | undefined>(undefined);
-  const [repName, setRepName] = useState<string | undefined>(undefined);
   const [isStuck, setIsStuck] = useState(false);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
   // B-127: expired state — resend email flow
@@ -295,6 +293,7 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
           if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
           if (stuckTimerRef.current) { clearTimeout(stuckTimerRef.current); stuckTimerRef.current = null; }
           localStorage.removeItem(MENU_DRAFT_KEY);
+          fireReadyNoticeIfRequested(id);
           // P1 fix: default (no completionTarget) preserves the exact prior
           // behavior — always the read-only receipt page. Only guest flows that
           // opted in via router state (StartNewQuotePage) get redirected instead.
@@ -322,12 +321,9 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
           firstPollDone = true;
           // c143 + c144 — defensive read of distributor/rep fields. These ride
           // alongside the canonical QuoteResponse shape; BE adds them via the
-          // chef-facing serializer. When absent, sublabel falls back and
-          // StuckRecoveryScreen path (a) stays hidden.
+          // chef-facing serializer. When absent, the sublabel falls back.
           const distributor = (res.data as { distributor?: { name?: string; rep?: { email?: string; name?: string } } }).distributor;
           if (distributor?.name) setDistributorName(distributor.name);
-          if (distributor?.rep?.email) setRepEmail(distributor.rep.email);
-          if (distributor?.rep?.name) setRepName(distributor.rep.name);
           // B-127: capture recipient_email for the expired-state resend flow.
           const quoteData = res.data as { recipient_email?: string | null };
           if (quoteData.recipient_email) setRecipientEmail(quoteData.recipient_email);
@@ -486,7 +482,7 @@ export function ChefStatusPage({ onTimeout }: ChefStatusPageProps = {}) {
 
   // Transition to recovery screen once the timeout fires.
   if (isStuck) {
-    return <StuckRecoveryScreen quoteId={id} repEmail={repEmail} repName={repName} />;
+    return <StuckRecoveryScreen quoteId={id} />;
   }
 
   return (
