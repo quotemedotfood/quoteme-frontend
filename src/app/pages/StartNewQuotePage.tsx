@@ -16,6 +16,20 @@ import { CategoryReviewPanel } from '../components/CategoryReviewPanel';
 import { createMenu, createGuestQuote, extractMenuText, extractMenuTextAsync, getCatalogs, uploadCatalogFile, getRestaurants, getRestaurant, createRestaurant, createContact, getStockQuotes, generateFromStockQuote, getDemoDistributor, getClassificationStatus, getQuotes, getMenuStatus } from '../services/api';
 import type { CatalogSummary, RestaurantSummary, RestaurantDetail, StockQuoteResponse } from '../services/api';
 import { isDemoMode, isLiquorDemo, demoType } from '../utils/demoMode';
+import { MenuReadingProgress } from '../components/MenuReadingProgress';
+import { estimateFromIngredientCount, estimateSentence, countIngredientsInText } from '../utils/quoteEstimate';
+
+// Menu text box limit. The backend has no length cap on raw_text (checked
+// 2026-12-08); a two-page menu with a wine list reads to about 11,600
+// characters. Typing or pasting past the limit is cut with a visible warning,
+// never silently.
+export const MENU_TEXT_LIMIT = 50_000;
+
+// Returns the text to keep and how many characters were cut.
+export function clampMenuText(value: string, limit = MENU_TEXT_LIMIT): { text: string; cut: number } {
+  if (value.length <= limit) return { text: value, cut: 0 };
+  return { text: value.slice(0, limit), cut: value.length - limit };
+}
 import { isBuyerRole as checkBuyerRole } from '../utils/roles';
 
 // --- Client-side menu file-type gate ---
@@ -252,6 +266,7 @@ export function StartNewQuotePage() {
 
   // Parsed ingredients for right panel
   const [parsedDishes, setParsedDishes] = useState<ParsedDish[]>([]);
+  const [pasteCutWarning, setPasteCutWarning] = useState<string | null>(null);
   const [editingIngredient, setEditingIngredient] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [addingToDish, setAddingToDish] = useState<string | null>(null);
@@ -768,7 +783,7 @@ export function StartNewQuotePage() {
           // authed rep branch below does this directly) — carry that intent through
           // as router state so ChefStatusPage knows to redirect there instead of the
           // read-only receipt page it defaults to (see ChefStatusPage.getStatusCompleteTarget).
-          navigate(`/chef/status/${response.data.quote_id}`, { state: { completionTarget: 'map-ingredients' } });
+          navigate(`/chef/status/${response.data.quote_id}`, { state: { completionTarget: 'map-ingredients', estimate: quoteEstimate } });
         }
       } else {
         const response = await createMenu({ raw_text: menuText, name: isQuoteOpened ? 'Open Quote' : (selectedRestaurant?.name || 'New Quote'), restaurant_id: selectedRestaurant?.id, menu_id: extractedMenuId ?? undefined, contact_id: resolveContactIdForCreate(selectedContactIds, selectedRestaurant?.contacts || []), open_quote: isQuoteOpened });
@@ -846,7 +861,7 @@ export function StartNewQuotePage() {
           // page instead. Carry the original target through as router state
           // (see ChefStatusPage.getStatusCompleteTarget) so it's restored, not
           // reinvented.
-          navigate(`/chef/status/${response.data.quote_id}`, { state: { completionTarget: 'export-finalize' } });
+          navigate(`/chef/status/${response.data.quote_id}`, { state: { completionTarget: 'export-finalize', estimate: quoteEstimate } });
         }
       } else {
         const response = await createMenu({ raw_text: menuText, name: isQuoteOpened ? 'Open Quote' : (selectedRestaurant?.name || 'New Quote'), restaurant_id: selectedRestaurant?.id, menu_id: extractedMenuId ?? undefined, contact_id: resolveContactIdForCreate(selectedContactIds, selectedRestaurant?.contacts || []), open_quote: isQuoteOpened });
@@ -993,6 +1008,13 @@ export function StartNewQuotePage() {
     return 'bg-amber-100 text-amber-800 border-amber-300';
   };
 
+  // How long the quote should take, from the same ingredient parse the
+  // "Extracted Ingredients" panel shows.
+  const parsedIngredientCount = parsedDishes.reduce((n, d) => n + d.ingredients.length, 0);
+  const quoteEstimate = estimateFromIngredientCount(
+    parsedIngredientCount || countIngredientsInText(pasteText || menuPreviewText),
+  );
+
   // Loading overlay
   if (isCreatingQuote) {
     return (
@@ -1001,7 +1023,7 @@ export function StartNewQuotePage() {
         <p className="text-lg font-medium text-[#2A2A2A]" style={{ fontFamily: "'DM Sans', sans-serif" }}>
           {['Reading menu...', 'Extracting ingredients...', 'Matching to catalog...', 'Building your quote...', 'Almost there...', 'So close...'][loadingPhase]}
         </p>
-        <p className="text-sm text-gray-400 mt-2">This usually takes 15 to 60 seconds</p>
+        <p className="text-sm text-gray-500 mt-2 max-w-md text-center">{estimateSentence(quoteEstimate)}</p>
       </div>
     );
   }
@@ -1158,10 +1180,7 @@ export function StartNewQuotePage() {
             onDrop={handleDrop}
           >
             {isExtracting ? (
-              <div className="flex flex-col items-center gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-[#A5CFDD]" />
-                <p className="text-sm text-gray-600">Reading menu...</p>
-              </div>
+              <MenuReadingProgress active={isExtracting} />
             ) : (
               <>
                 <Upload className="w-6 h-6 text-[#A5CFDD] mx-auto mb-2" />
@@ -1291,12 +1310,22 @@ export function StartNewQuotePage() {
                     className="bg-gray-50 min-h-[300px] resize-none text-sm"
                     placeholder="Paste a menu, cocktail list, or food concept, anything a chef or operator would hand a rep."
                     value={pasteText}
-                    onChange={(e) => setPasteText(e.target.value)}
-                    maxLength={5000}
+                    onChange={(e) => {
+                      const { text, cut } = clampMenuText(e.target.value);
+                      setPasteText(text);
+                      setPasteCutWarning(cut > 0
+                        ? `That was longer than ${MENU_TEXT_LIMIT.toLocaleString()} characters, so the last ${cut.toLocaleString()} characters were cut. Split the menu and build a second quote for the rest.`
+                        : null);
+                    }}
                   />
+                  {pasteCutWarning && (
+                    <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md p-2 mt-2" role="alert">
+                      {pasteCutWarning}
+                    </p>
+                  )}
                   <div className="text-right mt-1">
                     <span className="text-xs text-gray-400">
-                      {pasteText.length} / 5,000 characters
+                      {pasteText.length.toLocaleString()} / {MENU_TEXT_LIMIT.toLocaleString()} characters
                     </span>
                   </div>
                 </>
@@ -1305,7 +1334,11 @@ export function StartNewQuotePage() {
 
             {/* Right Panel — Extracted Ingredients (55%) */}
             <div className="w-full md:w-[55%] p-6">
-              <h3 className="text-sm font-semibold text-gray-700 mb-3">Extracted Ingredients</h3>
+              <h3 className="text-sm font-semibold text-gray-700 mb-1">Extracted Ingredients</h3>
+              {parsedIngredientCount > 0 && (
+                <p className="text-xs text-gray-500 mb-3" data-testid="quote-estimate">{estimateSentence(quoteEstimate)}</p>
+              )}
+              {parsedIngredientCount === 0 && <div className="mb-2" />}
 
               {isExtractingPreview ? (
                 /* Skeleton loading */
