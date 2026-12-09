@@ -23,6 +23,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { Upload, Loader2 } from 'lucide-react';
+import { MenuReadingProgress } from '../../components/MenuReadingProgress';
+import { estimateFromIngredientCount, countIngredientsInText } from '../../utils/quoteEstimate';
 import {
   getChefMenus,
   getChefQuotes,
@@ -328,6 +330,7 @@ export function ChefPullEntryPage() {
         state: {
           distributor,
           raw_text: isPasteMode ? pasteText.trim() : undefined,
+          estimate: estimateFromIngredientCount(countIngredientsInText(pasteText)),
         },
       });
     } catch (err) {
@@ -452,10 +455,7 @@ export function ChefPullEntryPage() {
                     onDrop={handleDrop}
                   >
                     {isExtracting ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#A5CFDD]" />
-                        <p className="text-sm text-gray-600">Reading menu...</p>
-                      </div>
+                      <MenuReadingProgress active={isExtracting} />
                     ) : (
                       <>
                         <Upload className="w-6 h-6 text-[#A5CFDD] mx-auto mb-2" />

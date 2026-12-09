@@ -7,7 +7,7 @@
 // Affiliated copy variant: "Aligning to [Distributor] catalog"
 // Unaffiliated copy variant: same labels, no rep-handoff sublabel
 //
-// Stuck-state (60s): routes to StuckRecoveryScreen with rep context
+// Stuck-state (estimate x 1.5, at least 3 min): routes to StuckRecoveryScreen
 // when available (affiliated) or without (unaffiliated).
 //
 // Copy doctrine: calm, operational.
@@ -20,9 +20,10 @@ import { StuckRecoveryScreen, MENU_DRAFT_KEY } from '../../components/chef/Stuck
 import { PullDistributorAnchor } from '../../components/chef/PullDistributorAnchor';
 import { isQuoteNotFoundResponse } from './ChefStatusPage';
 import { fireReadyNoticeIfRequested } from '../../utils/quoteReadyNotice';
+import { loadEstimate, stuckAfterMs } from '../../utils/quoteEstimate';
+import { QuoteWaitDetails } from '../../components/chef/QuoteWaitDetails';
 
 // ─── Timeout threshold ────────────────────────────────────────────────────────
-const STUCK_AFTER_MS = 60_000;
 
 const headlineStyle: React.CSSProperties = { fontFamily: "'Playfair Display', serif" };
 
@@ -132,6 +133,9 @@ export function ChefPullStatusPage() {
     locationState?.distributor ?? null,
   );
   const [isStuck, setIsStuck] = useState(false);
+  const [estimate] = useState(() => loadEstimate(id, location.state));
+  const [stage, setStage] = useState<string | null>(null);
+  const [progress, setProgress] = useState<unknown>(null);
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stuckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,15 +148,15 @@ export function ChefPullStatusPage() {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 60s stuck-state timer
+  // Stuck-state timer: the estimate upper bound x 1.5, at least 3 minutes
   useEffect(() => {
     stuckTimerRef.current = setTimeout(() => {
       setIsStuck(true);
-    }, STUCK_AFTER_MS);
+    }, stuckAfterMs(estimate));
     return () => {
       if (stuckTimerRef.current) clearTimeout(stuckTimerRef.current);
     };
-  }, []);
+  }, [estimate]);
 
   const FINAL_STEP_DISPLAY_MS = 600;
 
@@ -175,6 +179,9 @@ export function ChefPullStatusPage() {
       }
 
       if (res.data) {
+        const live = res.data as { processing_stage?: string | null; processing_progress?: unknown };
+        setStage(live.processing_stage ?? null);
+        setProgress(live.processing_progress ?? null);
         if (!firstPollDone) {
           firstPollDone = true;
           // Enrich distributor from live response if router state was absent
@@ -241,7 +248,6 @@ export function ChefPullStatusPage() {
     );
   }
 
-  const affiliated = distributor?.affiliated ?? false;
 
   return (
     <div className="min-h-screen bg-[#FBFAF7] flex flex-col">
@@ -259,11 +265,6 @@ export function ChefPullStatusPage() {
             >
               Building your quote
             </h1>
-            <p className="text-[#4F4F4F] text-sm">
-              {affiliated
-                ? 'This usually takes about 30-60 seconds.'
-                : 'This usually takes about 30-60 seconds.'}
-            </p>
           </div>
 
           {/* Step list */}
@@ -277,6 +278,8 @@ export function ChefPullStatusPage() {
               />
             ))}
           </div>
+
+          <QuoteWaitDetails quoteId={id} estimate={estimate} stage={stage} progress={progress} allowEmail={false} />
         </div>
       </div>
 
