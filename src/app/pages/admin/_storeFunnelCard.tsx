@@ -1,20 +1,43 @@
 // A STORE'S PAIRIT FUNNEL on its QM admin page (Moose 2026-11-28, approved
-// 11-25; Assemblage's funnel counts, PR 3). How many visits reach each step
-// of the flow, so Moose sees where shoppers fall out: the five steps as a
-// row of numbers with the percent kept from each step to the next, a range
-// (Today, 7 days, 30 days), and a by-day table. Counts only, nothing ranked.
+// 11-25; full pairing rule 12-07). The four rows Moose reads, with the
+// percent kept from each row to the next: Scans, Told the meal, Reached the
+// wines (a full pairing: the shopper can take the page to the shelf), and
+// Saved the list (tapped Present, a bonus). Then bottles picked, the QR
+// spots, a by-day table, and the five app steps once Cork sends them. A
+// range (Today, 7 days, 30 days). Counts only, nothing ranked.
 //
-// Writer: the PairIt flow (Cork, PR 2) through POST /v1/pairit/steps into
-// pairit_step_counts (Cellar, QuoteMe #1060). Reader: this card, through
-// GET /api/v1/admin/retail_locations/:id/funnel. Read only: nothing here writes.
+// Writers: the PairIt app, through POST /v1/events into pairme_events
+// (scans, sessions, wines_shown, picks) and POST /v1/pairit/steps into
+// pairit_step_counts (the steps; presented is Saved the list). Reader: this
+// card, through GET /api/v1/admin/retail_locations/:id/funnel (QuoteMe #1060,
+// #1231). Read only: nothing here writes.
 import { useEffect, useState } from 'react';
 import {
   getAdminRetailLocationFunnel,
   AdminStoreFunnel,
-  AdminStoreFunnelDay,
   FUNNEL_STEPS,
   FunnelStep,
 } from '../../services/adminApi';
+
+/** Moose's four rows (12-07), in the order a shopper reaches them. */
+export const FUNNEL_ROWS = [
+  { key: 'scans', label: 'Scans' },
+  { key: 'told', label: 'Told the meal' },
+  { key: 'wines', label: 'Reached the wines', note: 'Full pairing' },
+  { key: 'saved', label: 'Saved the list' },
+] as const;
+type RowKey = typeof FUNNEL_ROWS[number]['key'];
+type Counts = Record<RowKey, number>;
+
+/** The four rows from one day (or the totals) of the answer. */
+function rowCounts(events: Record<string, number> | undefined, steps: Record<string, number> | undefined): Counts {
+  return {
+    scans: events?.scans ?? 0,
+    told: events?.sessions ?? 0,
+    wines: events?.wines_shown ?? 0,
+    saved: steps?.presented ?? 0,
+  };
+}
 
 export const STEP_LABELS: Record<FunnelStep, string> = {
   opened: 'Opened',
@@ -43,8 +66,6 @@ export function kept(prev: number, next: number): number | null {
   if (prev <= 0) return null;
   return Math.round((next / prev) * 100);
 }
-
-const count = (day: AdminStoreFunnelDay, step: FunnelStep) => day[step] ?? 0;
 
 /** "Nov 21" for a YYYY-MM-DD, read as a calendar date. */
 function dayLabel(date: string): string {
@@ -86,13 +107,20 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
   }, [storeId, range]);
 
   const sum = funnel ? funnel.totals : null;
+  const rows = funnel ? rowCounts(funnel.events?.totals, funnel.totals) : null;
+  const picks = funnel?.events?.totals.picks ?? 0;
+  const stepsSent = sum ? FUNNEL_STEPS.some((s) => sum[s] > 0) : false;
   // Plain names, A to Z, the plain link last: listed, not ranked.
   const spots = funnel
     ? [...funnel.opened_by_spot].sort((a, b) =>
         a.spot === null ? 1 : b.spot === null ? -1 : a.spot.localeCompare(b.spot))
     : [];
+  const stepDays = new Map((funnel?.by_day ?? []).map((d) => [d.date, d]));
   const days = funnel
-    ? funnel.by_day.filter((d) => FUNNEL_STEPS.some((s) => count(d, s) > 0)).sort((a, b) => b.date.localeCompare(a.date))
+    ? (funnel.events?.by_day ?? funnel.by_day.map((d) => ({ date: d.date })))
+        .map((e) => ({ date: e.date, counts: rowCounts(e as Record<string, number>, stepDays.get(e.date)) }))
+        .filter((d) => FUNNEL_ROWS.some((r) => d.counts[r.key] > 0))
+        .sort((a, b) => b.date.localeCompare(a.date))
     : [];
 
   return (
@@ -114,31 +142,33 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
         </div>
       </div>
       <p className="text-xs text-gray-500">
-        How many visits reached each step of PairIt. Counts only, with no personal data.
+        How many shoppers reached each row of PairIt. Reaching the wines is a full pairing. Counts only, with no personal data.
       </p>
 
       {loading && !funnel ? (
         <p className="text-sm text-gray-500">Loading…</p>
       ) : error ? (
         <p className="text-xs text-red-500" role="alert">{error}</p>
-      ) : sum ? (
+      ) : sum && rows ? (
         <>
-          <ol className="grid grid-cols-5 gap-2 text-center" data-testid="funnel-steps">
-            {FUNNEL_STEPS.map((s, i) => {
-              const pct = i > 0 ? kept(sum[FUNNEL_STEPS[i - 1]], sum[s]) : null;
+          <ol className="grid grid-cols-4 gap-2 text-center" data-testid="funnel-rows">
+            {FUNNEL_ROWS.map((r, i) => {
+              const pct = i > 0 ? kept(rows[FUNNEL_ROWS[i - 1].key], rows[r.key]) : null;
               return (
-                <li key={s} className="rounded border border-gray-100 px-1 py-2" data-testid={`funnel-step-${s}`}>
-                  <p className="text-lg font-semibold text-gray-900">{sum[s]}</p>
-                  <p className="text-[11px] text-gray-600">{STEP_LABELS[s]}</p>
+                <li key={r.key} className="rounded border border-gray-100 px-1 py-2" data-testid={`funnel-row-${r.key}`}>
+                  <p className="text-lg font-semibold text-gray-900">{rows[r.key]}</p>
+                  <p className="text-[11px] text-gray-600">{r.label}</p>
+                  {'note' in r && <p className="text-[11px] font-medium text-[#7FAEC2]">{r.note}</p>}
                   {i > 0 && (
-                    <p className="text-[11px] text-gray-500" data-testid={`funnel-kept-${s}`}>
-                      {pct === null ? 'no visits before' : `${pct}% kept`}
+                    <p className="text-[11px] text-gray-500" data-testid={`funnel-kept-${r.key}`}>
+                      {pct === null ? 'none before' : `${pct}% kept`}
                     </p>
                   )}
                 </li>
               );
             })}
           </ol>
+          <p className="text-xs text-gray-600" data-testid="funnel-picks">Bottles picked: {picks}</p>
 
           {spots.length > 0 && (
             <p className="text-xs text-gray-600" data-testid="funnel-spots">
@@ -153,8 +183,8 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
                 <thead>
                   <tr className="text-left text-xs text-gray-500">
                     <th className="py-1 pr-2 font-medium">Day</th>
-                    {FUNNEL_STEPS.map((s) => (
-                      <th key={s} className="py-1 px-2 font-medium text-right">{STEP_LABELS[s]}</th>
+                    {FUNNEL_ROWS.map((r) => (
+                      <th key={r.key} className="py-1 px-2 font-medium text-right">{r.label}</th>
                     ))}
                   </tr>
                 </thead>
@@ -162,8 +192,8 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
                   {days.map((d) => (
                     <tr key={d.date} className="border-t border-gray-100" data-testid="funnel-day">
                       <td className="py-1 pr-2 text-gray-800">{dayLabel(d.date)}</td>
-                      {FUNNEL_STEPS.map((s) => (
-                        <td key={s} className="py-1 px-2 text-right text-gray-800">{count(d, s)}</td>
+                      {FUNNEL_ROWS.map((r) => (
+                        <td key={r.key} className="py-1 px-2 text-right text-gray-800">{d.counts[r.key]}</td>
                       ))}
                     </tr>
                   ))}
@@ -173,6 +203,21 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
           ) : (
             <p className="text-sm text-gray-500">No visits in this range.</p>
           )}
+
+          <div className="border-t border-gray-100 pt-2" data-testid="funnel-steps">
+            <p className="text-xs text-gray-500">
+              App steps{stepsSent ? '' : ': none yet. These fill once the app sends its steps'}
+            </p>
+            {stepsSent && (
+              <ol className="grid grid-cols-5 gap-2 text-center mt-1">
+                {FUNNEL_STEPS.map((s) => (
+                  <li key={s} className="text-xs text-gray-700" data-testid={`funnel-step-${s}`}>
+                    <span className="font-semibold">{sum[s]}</span> {STEP_LABELS[s]}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </>
       ) : null}
     </div>
