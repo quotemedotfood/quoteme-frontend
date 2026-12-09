@@ -2773,7 +2773,16 @@ export interface AdminStoreFunnel {
   by_day: AdminStoreFunnelDay[];
   /** Visits opened from each QR spot; spot null is the plain link. */
   opened_by_spot: { spot: string | null; opened: number }[];
+  /** The store's PairIt events for the same store days (pairme_events, QuoteMe #1231).
+   * Left out by a server older than #1231. */
+  events?: { totals: Record<FunnelEvent, number>; by_day: AdminStoreFunnelEventDay[] };
 }
+
+/** The PairIt events counted beside the steps. wines_shown: the shopper reached
+ * the wines page, a full pairing (Moose 12-07). */
+export const FUNNEL_EVENTS = ['scans', 'sessions', 'wines_shown', 'picks'] as const;
+export type FunnelEvent = typeof FUNNEL_EVENTS[number];
+export type AdminStoreFunnelEventDay = { date: string } & Record<FunnelEvent, number>;
 
 /** GET .../retail_locations/:id/funnel (Cellar, QuoteMe #1060).
  * from and to are YYYY-MM-DD; left out, the store's today. 422 BAD_DATE | BAD_RANGE. Read only. */
