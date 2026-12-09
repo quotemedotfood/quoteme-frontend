@@ -45,6 +45,7 @@ import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin
 import { DistributorCustomersSection } from '../../components/admin/DistributorCustomersSection';
 import { RepTabletLinkControl } from '../../components/admin/RepTabletLinkControl';
 import { StripeCustomerLine } from '../../components/admin/StripeCustomerLine';
+import { SignInLinkButton } from '../../components/admin/SignInLinkButton';
 
 // ─── StatesServedEditor ───────────────────────────────────────────────────────
 // Chip-based multi-select for the region codes served (US states/DC or CA
@@ -858,6 +859,8 @@ export function QMAdminDistributorDetailPage() {
                         <UserCheck size={14} className="mr-1" />
                         {impersonating === a.user_id ? 'Switching...' : 'Impersonate'}
                       </Button>
+                      {/* Moose 12-08: a sign-in link here, so he never waits on email. */}
+                      <SignInLinkButton userId={a.user_id} name={a.name} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -929,6 +932,7 @@ export function QMAdminDistributorDetailPage() {
                         <UserCheck size={14} className="mr-1" />
                         {impersonating === r.user_id ? 'Switching...' : 'Impersonate'}
                       </Button>
+                      {r.is_active && <SignInLinkButton userId={r.user_id} name={r.name} />}
                     </TableCell>
                   </TableRow>
                 ))}
