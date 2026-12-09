@@ -17,6 +17,7 @@ import {
   AdminStoreFunnel,
   FUNNEL_STEPS,
   FunnelStep,
+  FunnelEvent,
 } from '../../services/adminApi';
 
 /** Moose's four rows (12-07), in the order a shopper reaches them. */
@@ -30,7 +31,7 @@ type RowKey = typeof FUNNEL_ROWS[number]['key'];
 type Counts = Record<RowKey, number>;
 
 /** The four rows from one day (or the totals) of the answer. */
-function rowCounts(events: Record<string, number> | undefined, steps: Record<string, number> | undefined): Counts {
+function rowCounts(events: Partial<Record<FunnelEvent, number>> | undefined, steps: Partial<Record<FunnelStep, number>> | undefined): Counts {
   return {
     scans: events?.scans ?? 0,
     told: events?.sessions ?? 0,
@@ -117,8 +118,8 @@ export function StoreFunnelCard({ storeId, card, heading }: { storeId: string; c
     : [];
   const stepDays = new Map((funnel?.by_day ?? []).map((d) => [d.date, d]));
   const days = funnel
-    ? (funnel.events?.by_day ?? funnel.by_day.map((d) => ({ date: d.date })))
-        .map((e) => ({ date: e.date, counts: rowCounts(e as Record<string, number>, stepDays.get(e.date)) }))
+    ? (funnel.events?.by_day ?? funnel.by_day.map((d) => ({ date: d.date, scans: 0, sessions: 0, wines_shown: 0, picks: 0 })))
+        .map((e) => ({ date: e.date, counts: rowCounts(e, stepDays.get(e.date)) }))
         .filter((d) => FUNNEL_ROWS.some((r) => d.counts[r.key] > 0))
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
