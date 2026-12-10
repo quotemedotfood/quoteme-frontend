@@ -151,6 +151,7 @@ export function QMAdminRetailLocations() {
           />
         </div>
         <span className="text-xs text-gray-400">{stores.length} stores</span>
+        <Link to="/qm-admin/retail-locations/map" className="text-sm text-[#7FAEC2] hover:underline ml-auto">Map</Link>
       </div>
 
       {loading && stores.length === 0 && <p className="text-sm text-gray-400 py-8">Loading…</p>}
