@@ -27,6 +27,8 @@ const m = vi.hoisted(() => ({
   getAdminRetailLocationFunnel: vi.fn(),
   retryAdminStripeCustomer: vi.fn(),
   emailAdminStoreLink: vi.fn(),
+  // The All links card (Moose 12-10, item 4).
+  getAdminStoreLinks: vi.fn(() => Promise.resolve({ data: { manager: { url: null, pin: 'none' }, shopper: { store_url: null, live: false, stickers: [], spots: [] }, staff: null } })),
 }));
 vi.mock('../../services/adminApi', () => m);
 
