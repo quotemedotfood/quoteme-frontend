@@ -4810,3 +4810,24 @@ export async function retryAdminStripeCustomer(
 ): Promise<ApiResponse<{ result: string; stripe_customer: AdminStripeCustomer }>> {
   return fetchWithAuth(`/api/v1/admin/stripe_customers/${type}/${id}/sync`, { method: 'POST' });
 }
+
+/** A one-time sign-in link minted in QM admin (QuoteMe #1219). It signs someone
+ * in as that person: show it once, never store it. kind estate_admin opens
+ * estate.pairme.wine/sign-in; rep_tablet opens app.pairme.wine/r. */
+export interface AdminSignInLink {
+  url: string;
+  expires_at: string;
+  kind: 'estate_admin' | 'rep_tablet';
+  /** How many of the person's earlier unused links this mint expired. */
+  rotated: number;
+}
+
+/** POST /api/v1/admin/sign_in_links. QM admin only. 422 for a person who can't
+ * have one (turned off, revoked), 404 NOT_FOUND. Each mint expires the
+ * person's earlier unused links. */
+export async function mintAdminSignInLink(userId: string): Promise<ApiResponse<AdminSignInLink>> {
+  return fetchWithAuth('/api/v1/admin/sign_in_links', {
+    method: 'POST',
+    body: JSON.stringify({ user_id: userId }),
+  });
+}
