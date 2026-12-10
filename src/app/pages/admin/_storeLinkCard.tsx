@@ -8,7 +8,7 @@ import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import { textAdminStoreLink, AdminStoreLinkSent } from '../../services/adminApi';
 
-const PIN_NOTE: Record<AdminStoreLinkSent['pin'], string> = {
+export const PIN_NOTE: Record<AdminStoreLinkSent['pin'], string> = {
   none: 'This store has no staff PIN yet, so the page will not open. Set one before the manager tries it.',
   standard: 'The PIN is still the standard one. The manager can open the page, and must set a new PIN before marking picks.',
   own: 'The store has its own PIN. Give it to the manager if they do not have it.',
