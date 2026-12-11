@@ -26,6 +26,7 @@ const m = vi.hoisted(() => ({
   FUNNEL_STEPS: ['opened', 'started', 'understood', 'picks', 'presented'],
   getAdminRetailLocationFunnel: vi.fn(),
   retryAdminStripeCustomer: vi.fn(),
+  emailAdminStoreLink: vi.fn(),
 }));
 vi.mock('../../services/adminApi', () => m);
 
@@ -216,5 +217,16 @@ describe('QMAdminRetailLocations', () => {
     fireEvent.click(add);
     await waitFor(() => expect(m.createAdminRetailLocation).toHaveBeenCalledWith({ name: 'Corner Shop', city: 'Denver', state: 'CO' }));
     expect((await screen.findByRole('alert')).textContent).toContain('already has that name');
+  });
+
+  it('puts Send manager link only on contacts with an email (Moose 12-10, item 3)', async () => {
+    show(store({ contacts: [
+      { id: 'c1', first_name: 'Chuck', last_name: 'Larkin', role: 'Manager', email: 'chuck@example.com', phone: null, is_primary: false },
+      { id: 'c2', first_name: 'Sheri', last_name: 'Young', role: 'Store Manager', email: null, phone: null, is_primary: false },
+    ] }));
+    const list = await screen.findByTestId('store-contacts');
+    const rows = within(list).getAllByRole('listitem');
+    expect(within(rows[0]).getByRole('button', { name: 'Send manager link' })).toBeTruthy();
+    expect(within(rows[1]).queryByRole('button', { name: 'Send manager link' })).toBeNull();
   });
 });

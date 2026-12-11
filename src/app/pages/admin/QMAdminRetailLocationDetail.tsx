@@ -33,6 +33,7 @@ import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin
 import { RetailStatusPill, retailStatusLabel } from './QMAdminRetailLocations';
 import { StoreBillingCard } from './_storeBillingCard';
 import { StoreLinkCard } from './_storeLinkCard';
+import { StoreContactLinkButton } from './_storeContactLinkButton';
 import { StoreHistoryCard } from './_storeHistoryCard';
 import { StoreFunnelCard } from './_storeFunnelCard';
 import { PairmeFlowCard } from '../../components/PairmeFlowCard';
@@ -519,6 +520,7 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
                 <span className="font-medium text-[#2A2A2A]">{c.first_name} {c.last_name}</span>
                 {c.role && <span className="text-gray-500">, {c.role}</span>}
                 <span className="block text-xs text-gray-500">{[c.email, c.phone].filter(Boolean).join(' · ') || 'No email or phone'}</span>
+                {c.email && <StoreContactLinkButton storeId={store.id} contactId={c.id} />}
               </li>
             ))}
           </ul>

@@ -2731,6 +2731,19 @@ export async function textAdminStoreLink(locationId: string, phone: string): Pro
   });
 }
 
+/** What QuoteMe answers when the manager link is emailed to one store contact. */
+export interface AdminStoreLinkEmailed extends AdminStoreLinkSent {
+  first_name: string;
+}
+
+/** Emails the store's manager page link to one of its contacts, by the contact's id. The PIN is never in the email. */
+export async function emailAdminStoreLink(locationId: string, contactId: string): Promise<ApiResponse<AdminStoreLinkEmailed>> {
+  return fetchWithAuth(`/api/v1/admin/retail_locations/${locationId}/email_store_link`, {
+    method: 'POST',
+    body: JSON.stringify({ contact_id: contactId }),
+  });
+}
+
 /** One saved PairIt session at a store (Pairme::StoreSessions.day). */
 export interface AdminStoreSession {
   id: string;
