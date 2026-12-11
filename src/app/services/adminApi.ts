@@ -2772,6 +2772,23 @@ export async function emailAdminStoreLink(locationId: string, contactId: string)
   });
 }
 
+/** Every link a store has, in one place (Pairme::StoreLinks). Never the PIN. */
+export interface AdminStoreLinks {
+  manager: { url: string | null; pin: 'none' | 'standard' | 'own' };
+  shopper: {
+    store_url: string | null;
+    live: boolean;
+    stickers: { code: string; name: string | null; url: string }[];
+    spots: { spot: string; url: string }[];
+  };
+  /** Null until a staff link exists. */
+  staff: { url: string } | null;
+}
+
+export async function getAdminStoreLinks(locationId: string): Promise<ApiResponse<AdminStoreLinks>> {
+  return fetchWithAuth(`/api/v1/admin/retail_locations/${locationId}/links`);
+}
+
 /** One saved PairIt session at a store (Pairme::StoreSessions.day). */
 export interface AdminStoreSession {
   id: string;

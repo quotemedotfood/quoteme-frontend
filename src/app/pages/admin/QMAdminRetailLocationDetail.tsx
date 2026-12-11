@@ -34,6 +34,7 @@ import { RetailStatusPill, retailStatusLabel } from './QMAdminRetailLocations';
 import { StoreBillingCard } from './_storeBillingCard';
 import { StoreLinkCard } from './_storeLinkCard';
 import { StoreContactLinkButton } from './_storeContactLinkButton';
+import { StoreLinksCard } from './_storeLinksCard';
 import { StoreHistoryCard } from './_storeHistoryCard';
 import { StoreFunnelCard } from './_storeFunnelCard';
 import { PairmeFlowCard } from '../../components/PairmeFlowCard';
@@ -364,6 +365,9 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
       <StoreBillingCard store={store} onChange={setStore} card={card} heading={heading} />
 
       <StoreLinkCard storeId={store.id} card={card} heading={heading} />
+
+      {/* ALL LINKS (Moose 2026-12-10, item 4): manager, shoppers, staff. Read only. */}
+      <StoreLinksCard storeId={store.id} card={card} heading={heading} />
 
       {/* PAIRIT FUNNEL (Moose 2026-11-28): how many visits reach each step,
           counts only, read only. */}
