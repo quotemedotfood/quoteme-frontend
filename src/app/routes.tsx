@@ -29,6 +29,7 @@ import { QMAdminRestaurantCrawlTruth } from "./pages/admin/QMAdminRestaurantCraw
 import { QMAdminRestaurantGroups } from "./pages/admin/QMAdminRestaurantGroups";
 import { QMAdminHotels } from "./pages/admin/QMAdminHotels";
 import { QMAdminRetailLocations } from "./pages/admin/QMAdminRetailLocations";
+import { QMAdminRetailMap } from "./pages/admin/QMAdminRetailMap";
 import { QMAdminRetailLocationDetailPage } from "./pages/admin/QMAdminRetailLocationDetail";
 import { QMAdminStickerCodes } from "./pages/admin/QMAdminStickerCodes";
 import { QMAdminFeedback } from "./pages/admin/QMAdminFeedback";
@@ -383,6 +384,8 @@ export const router = createBrowserRouter([
           { path: "hotels/:id", Component: QMAdminHotelDetailPage },
           // Retail locations: a store is a restaurant row marked retail (QuoteMe #902).
           { path: "retail-locations", Component: QMAdminRetailLocations },
+          // Every store and target on a map, with filters (S2, read only).
+          { path: "retail-locations/map", Component: QMAdminRetailMap },
           { path: "retail-locations/:id", Component: QMAdminRetailLocationDetailPage },
           // Blank sticker codes, made in batches for the printer (QuoteMe #934).
           { path: "sticker-codes", Component: QMAdminStickerCodes },

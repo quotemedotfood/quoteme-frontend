@@ -18,7 +18,8 @@ let scriptLoaded = false;
 let scriptLoading = false;
 const loadCallbacks: (() => void)[] = [];
 
-function loadGoogleMapsScript(): Promise<void> {
+/** Loads the Google Maps script once (shared by the address box and the QM admin stores map). */
+export function loadGoogleMapsScript(): Promise<void> {
   if (scriptLoaded) return Promise.resolve();
   if (!GOOGLE_MAPS_API_KEY) return Promise.reject(new Error('Missing VITE_GOOGLE_MAPS_API_KEY'));
 

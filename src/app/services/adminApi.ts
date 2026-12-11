@@ -2715,6 +2715,34 @@ export async function attachAdminPairitCode(locationId: string, code: string, na
   });
 }
 
+/** One store or target on the QM admin stores map (GET retail_locations/map, QuoteMe #1225). Never a contact. */
+export interface AdminRetailMapRow {
+  id: string;
+  name: string;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  status: 'target' | 'prospect' | 'active';
+  stage: 'Target' | 'Talking' | 'Customer';
+  do_not_contact: boolean;
+  license_number: string | null;
+  region: string | null;
+  tier: string | null;
+  delivery: string | null;
+  target_list: string | null;
+  license_expired: boolean;
+}
+
+export interface AdminRetailMap {
+  counts: { stores: number; placed: number; not_placed: number };
+  stores: AdminRetailMapRow[];
+}
+
+/** Every store and target, all at once (about 1,600 rows). */
+export async function getAdminRetailMap(): Promise<ApiResponse<AdminRetailMap>> {
+  return fetchWithAuth('/api/v1/admin/retail_locations/map');
+}
+
 /** What QuoteMe answers when the store's manager link is texted (Pairme::StoreLink). */
 export interface AdminStoreLinkSent {
   sent: true;
