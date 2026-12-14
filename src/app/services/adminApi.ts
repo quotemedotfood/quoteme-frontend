@@ -2750,6 +2750,25 @@ export interface AdminRetailMap {
   stores: AdminRetailMapRow[];
 }
 
+/** One store's catalog against the corpus (Pairme::StoreCorpusLinks). Counts only. */
+export interface AdminStoreCorpusLinks {
+  id: string;
+  name: string;
+  status: string;
+  products: number;
+  shown: number;
+  linked: number;
+  linked_brand: number;
+  linked_no_brand: number;
+  loose: number;
+  shown_no_brand: number;
+}
+
+/** GET .../retail_locations/corpus_links: every store with a catalog, read only (A1). */
+export async function getAdminStoreCorpusLinks(): Promise<ApiResponse<{ stores: AdminStoreCorpusLinks[] }>> {
+  return fetchWithAuth('/api/v1/admin/retail_locations/corpus_links');
+}
+
 /** Every store and target, all at once (about 1,600 rows). */
 export async function getAdminRetailMap(): Promise<ApiResponse<AdminRetailMap>> {
   return fetchWithAuth('/api/v1/admin/retail_locations/map');
