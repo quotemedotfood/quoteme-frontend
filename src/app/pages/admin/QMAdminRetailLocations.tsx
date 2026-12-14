@@ -174,7 +174,6 @@ export function QMAdminRetailLocations() {
                 <TableHead>State</TableHead>
                 <TableHead>Group</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Co-branded</TableHead>
                 <TableHead>Catalog</TableHead>
               </TableRow>
             </TableHeader>
@@ -190,7 +189,6 @@ export function QMAdminRetailLocations() {
                   <TableCell className="text-sm text-gray-600">{s.state || '-'}</TableCell>
                   <TableCell className="text-sm text-gray-600">{s.restaurant_group?.name || '-'}</TableCell>
                   <TableCell><RetailStatusPill status={s.status} /></TableCell>
-                  <TableCell className="text-sm text-gray-600">{s.co_branded ? 'Yes' : 'No'}</TableCell>
                   <TableCell className="text-sm text-gray-600">{s.catalog_id ? 'Set' : 'None yet'}</TableCell>
                 </TableRow>
               ))}

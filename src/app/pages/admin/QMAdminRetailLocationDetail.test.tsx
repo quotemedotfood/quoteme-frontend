@@ -1,6 +1,7 @@
 // One retail location on the QM admin: the catalog card (shown, hidden, last
 // load), the price rule and its warning when none is set, live or prospect,
-// co-brand, a catalog set by id only, and a refused save showing the
+// the Logo card (no co-brand checkbox: every store is co-branded, Moose
+// 2026-12-14; a logo from a pasted https link), a catalog set by id only, and a refused save showing the
 // backend's reason.
 //
 // @vitest-environment jsdom
@@ -13,6 +14,7 @@ const m = vi.hoisted(() => ({
   updateAdminRetailLocation: vi.fn(),
   uploadAdminRetailLocationLogo: vi.fn(),
   deleteAdminRetailLocationLogo: vi.fn(),
+  setAdminRetailLocationLogoFromUrl: vi.fn(),
   getAdminRestaurantGroups: vi.fn(),
   createAdminRestaurantContact: vi.fn(),
   linkAdminRetailLocationStripe: vi.fn(),
@@ -92,14 +94,38 @@ describe('RetailLocationDetail', () => {
     await waitFor(() => expect(m.updateAdminRetailLocation).toHaveBeenLastCalledWith('s1', { status: 'prospect' }));
   });
 
-  it('sends co-brand as true or false, and says when there is no logo to show', async () => {
+  it('has no co-brand checkbox: the card is "Logo", and a store with a logo shows it to shoppers', async () => {
     show();
-    m.updateAdminRetailLocation.mockResolvedValue({ data: store({ co_branded: true }) });
+    await screen.findByText('Logo');
+    expect(screen.queryByLabelText('Co-branded')).toBeNull();
+    expect(screen.queryByText(/co-brand/i)).toBeNull();
+    expect(screen.getByText(/No logo yet/)).toBeTruthy();
+  });
 
-    fireEvent.click(await screen.findByLabelText('Co-branded'));
+  it('sends a pasted https logo link and shows the saved logo', async () => {
+    show();
+    m.setAdminRetailLocationLogoFromUrl.mockResolvedValue({ data: store({ logo_url: 'https://api.example.test/blob/logo.png' }) });
 
-    await waitFor(() => expect(m.updateAdminRetailLocation).toHaveBeenCalledWith('s1', { co_branded: true }));
-    await screen.findByText(/there is no logo yet/);
+    fireEvent.change(await screen.findByLabelText('Logo URL'), { target: { value: ' https://brand.example.com/logo.png ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this link' }));
+
+    await waitFor(() => expect(m.setAdminRetailLocationLogoFromUrl).toHaveBeenCalledWith('s1', 'https://brand.example.com/logo.png'));
+    await screen.findByText('Shoppers see this logo on PairIt.');
+    expect((screen.getByLabelText('Logo URL') as HTMLInputElement).value).toBe('');
+  });
+
+  it('refuses an http link on the page, and shows the server\'s reason when a fetch fails', async () => {
+    show();
+    const box = await screen.findByLabelText('Logo URL');
+    fireEvent.change(box, { target: { value: 'http://brand.example.com/logo.png' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this link' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('https://');
+    expect(m.setAdminRetailLocationLogoFromUrl).not.toHaveBeenCalled();
+
+    m.setAdminRetailLocationLogoFromUrl.mockResolvedValue({ error: "We couldn't get the image from that link.", error_code: 'LOGO_URL_FETCH_FAILED', status: 422 });
+    fireEvent.change(box, { target: { value: 'https://brand.example.com/gone.png' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this link' }));
+    expect((await screen.findByRole('alert')).textContent).toContain("couldn't get the image");
   });
 
   it('sets a catalog by its id only: a name is refused here and never sent', async () => {

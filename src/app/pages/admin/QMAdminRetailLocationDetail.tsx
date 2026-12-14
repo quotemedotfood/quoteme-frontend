@@ -21,6 +21,7 @@ import {
   updateAdminRetailLocation,
   uploadAdminRetailLocationLogo,
   deleteAdminRetailLocationLogo,
+  setAdminRetailLocationLogoFromUrl,
   getAdminRestaurantGroups,
   createAdminRestaurantContact,
   attachAdminPairitCode,
@@ -66,11 +67,14 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // One small write at a time (live, co-brand, catalog, price rule, logo).
+  // One small write at a time (live, catalog, price rule, logo).
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [catalogId, setCatalogId] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
+  // LOGO URL (Moose 2026-12-14): a pasted image link the server fetches once.
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoUrlError, setLogoUrlError] = useState<string | null>(null);
 
   // A blank sticker put on this store by its code (the tablet can also scan it).
   const [sticker, setSticker] = useState({ code: '', name: '' });
@@ -177,6 +181,25 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
     if (fileInput.current) fileInput.current.value = '';
     if (res.data) setStore(res.data);
     else setActionError(res.error || 'Failed to upload the logo');
+  }
+
+  async function applyLogoUrl() {
+    const url = logoUrl.trim();
+    if (!url) return;
+    if (!/^https:\/\//i.test(url)) {
+      setLogoUrlError('Use a link that starts with https://.');
+      return;
+    }
+    setBusy('logo');
+    setLogoUrlError(null);
+    const res = await setAdminRetailLocationLogoFromUrl(locationId, url);
+    setBusy(null);
+    if (res.data) {
+      setStore(res.data);
+      setLogoUrl('');
+    } else {
+      setLogoUrlError(res.error || 'We couldn\'t get the image from that link.');
+    }
   }
 
   async function removeLogo() {
@@ -378,7 +401,9 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
       <StoreHistoryCard storeId={store.id} card={card} heading={heading} />
 
       <div className={card}>
-        <p className={heading}>Logo and co-brand</p>
+        {/* EVERY STORE IS CO-BRANDED (Moose 2026-12-14): no checkbox. A store
+            with a logo always shows it to shoppers on PairIt. */}
+        <p className={heading}>Logo</p>
         <div className="flex flex-wrap items-center gap-4">
           {store.logo_url ? (
             <img src={store.logo_url} alt={`${store.name} logo`} className="h-16 w-16 object-contain border border-gray-200 rounded bg-white" />
@@ -387,39 +412,43 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
               No logo
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInput}
-              type="file"
-              accept={LOGO_TYPES.join(',')}
-              aria-label="Store logo file"
-              className="text-xs"
-              disabled={busy === 'logo'}
-              onChange={(e) => uploadLogo(e.target.files?.[0])}
-            />
-            {store.logo_url && (
-              <Button variant="ghost" size="sm" className="text-xs text-red-600 hover:text-red-700 h-7" disabled={busy === 'logo'} onClick={removeLogo}>
-                Remove logo
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                accept={LOGO_TYPES.join(',')}
+                aria-label="Store logo file"
+                className="text-xs"
+                disabled={busy === 'logo'}
+                onChange={(e) => uploadLogo(e.target.files?.[0])}
+              />
+              {store.logo_url && (
+                <Button variant="ghost" size="sm" className="text-xs text-red-600 hover:text-red-700 h-7" disabled={busy === 'logo'} onClick={removeLogo}>
+                  Remove logo
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={logoUrl}
+                onChange={(e) => { setLogoUrl(e.target.value); setLogoUrlError(null); }}
+                placeholder="https://"
+                aria-label="Logo URL"
+                className="h-8 w-72 text-xs"
+                disabled={busy === 'logo'}
+              />
+              <Button size="sm" variant="outline" className="h-8 text-xs" disabled={busy === 'logo' || !logoUrl.trim()} onClick={applyLogoUrl}>
+                Use this link
               </Button>
-            )}
+            </div>
+            {logoUrlError && <p className="text-xs text-red-600" role="alert">{logoUrlError}</p>}
           </div>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={store.co_branded}
-            disabled={busy === 'co_branded'}
-            onChange={(e) => patch('co_branded', { co_branded: e.target.checked })}
-            aria-label="Co-branded"
-          />
-          Co-branded
-        </label>
         <p className="text-xs text-gray-500">
-          {store.co_branded
-            ? store.logo_url
-              ? 'Shoppers see this logo on PairIt.'
-              : 'Co-branded, but there is no logo yet, so shoppers see none.'
-            : 'Not co-branded: the logo is kept here and not shown to shoppers.'}
+          {store.logo_url
+            ? 'Shoppers see this logo on PairIt.'
+            : 'No logo yet. Choose a file or paste an image link (PNG, JPG, or WebP), and we keep our own copy.'}
         </p>
       </div>
 
