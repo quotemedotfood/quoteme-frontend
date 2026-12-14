@@ -2647,6 +2647,18 @@ export async function uploadAdminRetailLocationLogo(id: string, file: File): Pro
   }
 }
 
+/**
+ * POST .../retail_locations/:id/logo_url { url }. The server fetches the image
+ * once (https only, PNG, JPEG or WebP, 5 MB at most) and saves its own copy as
+ * the logo. A refusal comes back with error_code and a message to show as is.
+ */
+export async function setAdminRetailLocationLogoFromUrl(id: string, url: string): Promise<ApiResponse<AdminRetailLocationDetail>> {
+  return fetchWithAuth(`/api/v1/admin/retail_locations/${id}/logo_url`, {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+}
+
 export async function deleteAdminRetailLocationLogo(id: string): Promise<ApiResponse<AdminRetailLocationDetail>> {
   return fetchWithAuth(`/api/v1/admin/retail_locations/${id}/logo`, { method: 'DELETE' });
 }
