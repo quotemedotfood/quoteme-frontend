@@ -1,7 +1,9 @@
 // QM admin Retail locations list (QuoteMe #902). A retail location is a
 // store: a restaurant row marked retail, with no menu, tables, servers or
-// food. Reads GET /api/v1/admin/retail_locations (search on name or city)
-// and writes POST /api/v1/admin/retail_locations. A new store needs a name,
+// food. Reads GET /api/v1/admin/retail_locations/stages (S6, Moose 12-14):
+// stage tabs Prospect, Active, Paying, and All with counts, a page at a
+// time, search on name or city, and region, tier, and delivery filters on
+// Prospect. Writes POST /api/v1/admin/retail_locations. A new store needs a name,
 // a city and a state, and starts as a prospect: it answers no shopper until
 // someone marks it live on its own page.
 import { useEffect, useState } from 'react';
@@ -17,7 +19,14 @@ import {
   TableHead,
   TableCell,
 } from '../../components/ui/table';
-import { getAdminRetailLocations, createAdminRetailLocation, AdminRetailLocation } from '../../services/adminApi';
+import {
+  getAdminRetailLocationStages,
+  createAdminRetailLocation,
+  AdminRetailStagePage,
+  RetailStage,
+  RetailStageFilter,
+  RETAIL_STAGE_FILTERS,
+} from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
 /** Live or Prospect, from restaurants.status ("active" is live). */
@@ -39,12 +48,42 @@ export function RetailStatusPill({ status }: { status: string }) {
   );
 }
 
+type Tab = RetailStage | 'all';
+export const STAGE_TABS: { key: Tab; label: string }[] = [
+  { key: 'prospect', label: 'Prospect' },
+  { key: 'active', label: 'Active' },
+  { key: 'paying', label: 'Paying' },
+  { key: 'all', label: 'All' },
+];
+const STAGE_LABEL: Record<RetailStage, string> = { prospect: 'Prospect', active: 'Active', paying: 'Paying' };
+const STAGE_STYLE: Record<RetailStage, string> = {
+  prospect: 'bg-gray-100 text-gray-600',
+  active: 'bg-blue-100 text-blue-700',
+  paying: 'bg-green-100 text-green-700',
+};
+const FILTER_LABEL: Record<RetailStageFilter, string> = { region: 'Region', tier: 'Tier', delivery: 'Delivery' };
+
+export function StageBadge({ stage }: { stage: RetailStage }) {
+  return (
+    <span data-testid="stage-badge" className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${STAGE_STYLE[stage]}`}>
+      {STAGE_LABEL[stage]}
+    </span>
+  );
+}
+
 export function QMAdminRetailLocations() {
   const navigate = useNavigate();
-  const [stores, setStores] = useState<AdminRetailLocation[]>([]);
+  const [tab, setTab] = useState<Tab>('prospect');
+  const [result, setResult] = useState<AdminRetailStagePage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<Partial<Record<RetailStageFilter, string>>>({});
+  const [page, setPage] = useState(1);
+  const stores = result?.stores ?? [];
+  // Filters belong to the Prospect tab (the store master's columns).
+  const activeFilters = tab === 'prospect' ? filters : {};
+  const filterKey = JSON.stringify(activeFilters);
 
   const [newName, setNewName] = useState('');
   const [newCity, setNewCity] = useState('');
@@ -57,10 +96,10 @@ export function QMAdminRetailLocations() {
     let live = true;
     const t = setTimeout(async () => {
       setLoading(true);
-      const res = await getAdminRetailLocations(search);
+      const res = await getAdminRetailLocationStages({ stage: tab, q: search, filters: activeFilters, page });
       if (!live) return;
       if (res.data) {
-        setStores(res.data);
+        setResult(res.data);
         setError(null);
       } else {
         setError(res.error || 'Failed to load');
@@ -71,7 +110,21 @@ export function QMAdminRetailLocations() {
       live = false;
       clearTimeout(t);
     };
-  }, [search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, tab, filterKey, page]);
+
+  function pickTab(next: Tab) {
+    setTab(next);
+    setPage(1);
+  }
+
+  function pickFilter(key: RetailStageFilter, value: string) {
+    setFilters((f) => ({ ...f, [key]: value }));
+    setPage(1);
+  }
+
+  const narrowed = !!search || tab !== 'all' || Object.values(activeFilters).some(Boolean);
+  const pages = result ? Math.max(1, Math.ceil(result.total / result.per)) : 1;
 
   const canCreate = !!(newName.trim() && newCity.trim() && newState.trim());
 
@@ -139,18 +192,60 @@ export function QMAdminRetailLocations() {
         {createError && <span role="alert" className="basis-full text-xs text-red-500">{createError}</span>}
       </div>
 
+      {/* Stage tabs (S6), each with its count over every retail row. */}
+      <div role="tablist" aria-label="Stages" className="flex flex-wrap gap-1 mb-4 border-b border-gray-200">
+        {STAGE_TABS.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => pickTab(t.key)}
+            className={`px-3 py-1.5 text-sm -mb-px border-b-2 ${
+              tab === t.key ? 'border-[#7FAEC2] text-[#2A2A2A] font-medium' : 'border-transparent text-gray-500 hover:text-[#2A2A2A]'
+            }`}
+          >
+            {t.label}
+            <span data-testid={`tab-count-${t.key}`} className="ml-1.5 text-xs text-gray-400">
+              {result ? result.counts[t.key].toLocaleString() : ''}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {tab === 'prospect' && (
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          {RETAIL_STAGE_FILTERS.map((key) => (
+            <select
+              key={key}
+              aria-label={FILTER_LABEL[key]}
+              value={filters[key] ?? ''}
+              onChange={(e) => pickFilter(key, e.target.value)}
+              className="border border-gray-200 rounded-md px-2 py-1.5 text-sm bg-white"
+            >
+              <option value="">{`Any ${FILTER_LABEL[key].toLowerCase()}`}</option>
+              {(result?.filters[key] ?? []).map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          ))}
+        </div>
+      )}
+
       <div className="flex items-center gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <Input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search by name or city…"
             aria-label="Search retail locations"
             className="pl-9"
           />
         </div>
-        <span className="text-xs text-gray-400">{stores.length} stores</span>
+        <span className="text-xs text-gray-400">{(result?.total ?? 0).toLocaleString()} stores</span>
         <Link to="/qm-admin/retail-locations/map" className="text-sm text-[#7FAEC2] hover:underline ml-auto">Map</Link>
       </div>
 
@@ -159,8 +254,8 @@ export function QMAdminRetailLocations() {
 
       {!loading && !error && stores.length === 0 && (
         <div className="text-center py-16 text-gray-400">
-          <p className="text-lg font-medium">{search ? 'No stores match.' : 'No stores yet.'}</p>
-          {!search && <p className="text-sm mt-1">Add one above with its name, city and state.</p>}
+          <p className="text-lg font-medium">{narrowed ? 'No stores match.' : 'No stores yet.'}</p>
+          {!narrowed && <p className="text-sm mt-1">Add one above with its name, city and state.</p>}
         </div>
       )}
 
@@ -173,7 +268,11 @@ export function QMAdminRetailLocations() {
                 <TableHead>City</TableHead>
                 <TableHead>State</TableHead>
                 <TableHead>Group</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Stage</TableHead>
+                <TableHead>Live</TableHead>
+                <TableHead>Region</TableHead>
+                <TableHead>Tier</TableHead>
+                <TableHead>Delivery</TableHead>
                 <TableHead>Catalog</TableHead>
               </TableRow>
             </TableHeader>
@@ -188,12 +287,28 @@ export function QMAdminRetailLocations() {
                   <TableCell className="text-sm text-gray-600">{s.city || '-'}</TableCell>
                   <TableCell className="text-sm text-gray-600">{s.state || '-'}</TableCell>
                   <TableCell className="text-sm text-gray-600">{s.restaurant_group?.name || '-'}</TableCell>
-                  <TableCell><RetailStatusPill status={s.status} /></TableCell>
+                  <TableCell><StageBadge stage={s.stage} /></TableCell>
+                  <TableCell className="text-sm text-gray-600">{s.live ? 'Live' : '-'}</TableCell>
+                  <TableCell className="text-sm text-gray-600">{s.region || '-'}</TableCell>
+                  <TableCell className="text-sm text-gray-600">{s.tier || '-'}</TableCell>
+                  <TableCell className="text-sm text-gray-600">{s.delivery || '-'}</TableCell>
                   <TableCell className="text-sm text-gray-600">{s.catalog_id ? 'Set' : 'None yet'}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+        </div>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-end gap-3 mt-3 text-sm">
+          <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>
+            Previous
+          </Button>
+          <span data-testid="page-of" className="text-gray-500">{`Page ${page} of ${pages}`}</span>
+          <Button variant="outline" size="sm" disabled={page >= pages || loading} onClick={() => setPage((p) => p + 1)}>
+            Next
+          </Button>
         </div>
       )}
     </div>
