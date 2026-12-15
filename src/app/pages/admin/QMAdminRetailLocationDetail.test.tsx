@@ -100,6 +100,8 @@ describe('RetailLocationDetail', () => {
     expect(screen.queryByLabelText('Co-branded')).toBeNull();
     expect(screen.queryByText(/co-brand/i)).toBeNull();
     expect(screen.getByText(/No logo yet/)).toBeTruthy();
+    // QuoteMe #1299: a link may be AVIF or SVG, saved as PNG; a file is still PNG, JPG, or WebP.
+    expect(screen.getByText(/No logo yet/).textContent).toContain('paste an image link (PNG, JPG, WebP, AVIF, or SVG; AVIF and SVG are saved as PNG)');
   });
 
   it('sends a pasted https logo link and shows the saved logo', async () => {

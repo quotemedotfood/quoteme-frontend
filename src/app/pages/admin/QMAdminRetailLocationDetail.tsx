@@ -448,7 +448,7 @@ export function RetailLocationDetail({ locationId }: { locationId: string }) {
         <p className="text-xs text-gray-500">
           {store.logo_url
             ? 'Shoppers see this logo on PairIt.'
-            : 'No logo yet. Choose a file or paste an image link (PNG, JPG, or WebP), and we keep our own copy.'}
+            : 'No logo yet. Choose a PNG, JPG, or WebP file, or paste an image link (PNG, JPG, WebP, AVIF, or SVG; AVIF and SVG are saved as PNG). We keep our own copy.'}
         </p>
       </div>
 
