@@ -21,6 +21,9 @@ const m = vi.hoisted(() => ({
   unlinkAdminRetailLocationStripe: vi.fn(),
   attachAdminPairitCode: vi.fn(),
   getAdminRetailLocations: vi.fn(),
+  // The Retail list's stage tabs (S6).
+  getAdminRetailLocationStages: vi.fn(),
+  RETAIL_STAGE_FILTERS: ['region', 'tier', 'delivery'],
   createAdminRetailLocation: vi.fn(),
   // The History card on the page reads a day; an empty one here.
   getAdminRetailLocationHistory: vi.fn(() => Promise.resolve({ data: { date: '2026-11-20', today: '2026-11-20', time_zone: 'America/Denver', entries: [] } })),
@@ -224,15 +227,20 @@ describe('RetailLocationDetail QR code', () => {
 });
 
 describe('QMAdminRetailLocations', () => {
-  it('lists stores with live or prospect, and needs a name, city and state to add one', async () => {
-    m.getAdminRetailLocations.mockResolvedValue({
-      data: [store({ id: 's1' }), store({ id: 's2', name: 'Zeta Wines', status: 'active', live: true, catalog_id: CATALOG_ID })],
-    });
+  // Spec change (Moose 12-14, S6): the list reads the stage tabs, so each row
+  // shows its stage badge and a Live column instead of the live/prospect pill.
+  it('lists stores with their stage and live, and needs a name, city and state to add one', async () => {
+    m.getAdminRetailLocationStages.mockResolvedValue({ data: {
+      counts: { prospect: 1, active: 1, paying: 0, all: 2 }, filters: { region: [], tier: [], delivery: [] }, total: 2, page: 1, per: 100,
+      stores: [store({ id: 's1', stage: 'prospect' }), store({ id: 's2', name: 'Zeta Wines', status: 'active', live: true, catalog_id: CATALOG_ID, stage: 'active' })],
+    } });
     render(<MemoryRouter><QMAdminRetailLocations /></MemoryRouter>);
 
-    expect(await screen.findByText('Zeta Wines')).toBeTruthy();
-    expect(screen.getByText('Live')).toBeTruthy();
-    expect(screen.getByText('Prospect')).toBeTruthy();
+    const zeta = (await screen.findByText('Zeta Wines')).closest('tr') as HTMLElement;
+    expect(within(zeta).getByText('Live')).toBeTruthy();
+    expect(within(zeta).getByTestId('stage-badge').textContent).toBe('Active');
+    const first = screen.getByText('Total Beverage').closest('tr') as HTMLElement;
+    expect(within(first).getByTestId('stage-badge').textContent).toBe('Prospect');
 
     const add = screen.getByRole('button', { name: /New store/ }) as HTMLButtonElement;
     fireEvent.change(screen.getByLabelText('New store name'), { target: { value: 'Corner Shop' } });

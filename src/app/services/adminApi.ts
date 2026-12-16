@@ -2603,6 +2603,45 @@ export async function getAdminRetailLocations(q?: string, status?: RetailStatus)
   return fetchWithAuth(`/api/v1/admin/retail_locations${qs ? `?${qs}` : ''}`);
 }
 
+/** The Retail list's stages (S6, Moose 12-14), derived on the server, never stored:
+ * paying = a live Stripe payment, active = a catalog linked to the corpus, prospect = the rest. */
+export type RetailStage = 'prospect' | 'active' | 'paying';
+export const RETAIL_STAGE_FILTERS = ['region', 'tier', 'delivery'] as const;
+export type RetailStageFilter = typeof RETAIL_STAGE_FILTERS[number];
+
+export interface AdminRetailStageRow extends AdminRetailLocation {
+  stage: RetailStage;
+  region: string | null;
+  tier: string | null;
+  delivery: string | null;
+}
+
+export interface AdminRetailStagePage {
+  counts: Record<RetailStage | 'all', number>;
+  filters: Record<RetailStageFilter, string[]>;
+  total: number;
+  page: number;
+  per: number;
+  stores: AdminRetailStageRow[];
+}
+
+/** One page of one stage tab. stage 'all' lists every retail row. Read only. */
+export async function getAdminRetailLocationStages(opts: {
+  stage: RetailStage | 'all';
+  q?: string;
+  filters?: Partial<Record<RetailStageFilter, string>>;
+  page?: number;
+}): Promise<ApiResponse<AdminRetailStagePage>> {
+  const params = new URLSearchParams({ stage: opts.stage });
+  if (opts.q && opts.q.trim()) params.set('q', opts.q.trim());
+  for (const key of RETAIL_STAGE_FILTERS) {
+    const v = opts.filters?.[key];
+    if (v) params.set(key, v);
+  }
+  if (opts.page && opts.page > 1) params.set('page', String(opts.page));
+  return fetchWithAuth(`/api/v1/admin/retail_locations/stages?${params.toString()}`);
+}
+
 export async function getAdminRetailLocation(id: string): Promise<ApiResponse<AdminRetailLocationDetail>> {
   return fetchWithAuth(`/api/v1/admin/retail_locations/${id}`);
 }
