@@ -1,7 +1,8 @@
 // QM admin Retail stores map (S2): every row in the list, pins only for rows
 // with coordinates, colored by stage; filters by stage, region, tier,
 // delivery, and target list; Do not contact shown; the list still works when
-// the map can't load.
+// the map can't load. The map is Leaflet with OpenStreetMap tiles (Moose
+// 12-15), mocked here: jsdom draws no tiles.
 //
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach, describe } from 'vitest';
@@ -10,12 +11,33 @@ import { MemoryRouter } from 'react-router';
 
 const m = vi.hoisted(() => ({ getAdminRetailMap: vi.fn() }));
 vi.mock('../../services/adminApi', () => m);
-const g = vi.hoisted(() => ({ loadGoogleMapsScript: vi.fn() }));
-vi.mock('../../hooks/useGooglePlaces', () => g);
+type Pin = { title: string; fillColor: string; latlng: [number, number]; group: unknown };
+const L = vi.hoisted(() => {
+  const state = { pins: [] as Pin[], cleared: 0, tiles: [] as { url: string; attribution: string }[] };
+  const group = { addTo: vi.fn(() => group), clearLayers: vi.fn(() => { state.cleared += 1; }) };
+  const map = vi.fn(() => ({ remove: vi.fn() }));
+  return {
+    state, group, map,
+    tileLayer: vi.fn((url: string, o: { attribution: string }) => { state.tiles.push({ url, attribution: o.attribution }); return { addTo: vi.fn() }; }),
+    layerGroup: vi.fn(() => group),
+    circleMarker: vi.fn((latlng: [number, number], o: { fillColor: string }) => {
+      const pin: any = { title: '', fillColor: o.fillColor, latlng, group: null };
+      const api: any = {
+        bindTooltip: (t: string) => { pin.title = t; return api; },
+        on: () => api,
+        addTo: (g: unknown) => { pin.group = g; state.pins.push(pin); return api; },
+      };
+      return api;
+    }),
+  };
+});
+vi.mock('leaflet', () => ({ default: L }));
+vi.mock('leaflet/dist/leaflet.css', () => ({}));
 
-import { QMAdminRetailMap, STAGE_COLORS } from './QMAdminRetailMap';
+import { QMAdminRetailMap, STAGE_COLORS, OSM_TILES } from './QMAdminRetailMap';
 
-afterEach(() => { cleanup(); vi.resetAllMocks(); delete (globalThis as any).google; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); L.state.pins = []; L.state.cleared = 0; L.state.tiles = []; });
+const mapFails = (message: string) => L.map.mockImplementationOnce(() => { throw new Error(message); });
 
 const row = (extra: Record<string, unknown>) => ({
   id: 'x', name: 'X', city: 'Denver', latitude: null, longitude: null, status: 'target', stage: 'Target',
@@ -37,7 +59,7 @@ const names = () => within(screen.getByTestId('map-list')).getAllByRole('link').
 
 describe('QMAdminRetailMap', () => {
   it('lists every row, with no-coordinate rows in the list only, and Do not contact shown', async () => {
-    g.loadGoogleMapsScript.mockRejectedValue(new Error('Missing VITE_GOOGLE_MAPS_API_KEY'));
+    mapFails('no container size');
     show();
     await screen.findByTestId('map-list');
     expect(names()).toEqual(['Total Bev', 'Argonaut', 'Mountain Liquor']);
@@ -49,7 +71,7 @@ describe('QMAdminRetailMap', () => {
   });
 
   it('filters by stage, region, and tier together', async () => {
-    g.loadGoogleMapsScript.mockRejectedValue(new Error('no key'));
+    mapFails('no container size');
     show();
     await screen.findByTestId('map-list');
     fireEvent.change(screen.getByLabelText('Region'), { target: { value: 'Metro' } });
@@ -61,29 +83,25 @@ describe('QMAdminRetailMap', () => {
     expect(names()).toEqual(['Total Bev']);
   });
 
-  it('puts a pin only on rows with coordinates, colored by stage', async () => {
-    const made: { title: string; fillColor: string; setMap: ReturnType<typeof vi.fn> }[] = [];
-    (globalThis as any).google = { maps: {
-      Map: vi.fn(),
-      SymbolPath: { CIRCLE: 0 },
-      Marker: vi.fn(function (this: unknown, o: any) {
-        const pin = { title: o.title, fillColor: o.icon.fillColor, setMap: vi.fn(), addListener: vi.fn() };
-        made.push(pin);
-        return pin;
-      }),
-    } };
-    g.loadGoogleMapsScript.mockResolvedValue(undefined);
+  // Spec change (Moose 12-15): the map is Leaflet, not Google. The same
+  // property is checked: a pin only for rows with coordinates, colored by
+  // stage, and a filter redraws the pins.
+  it('puts a pin only on rows with coordinates, colored by stage, on OpenStreetMap tiles', async () => {
     show();
-    await waitFor(() => expect(made.length).toBe(2));
-    expect(made.map((p) => [p.title, p.fillColor])).toEqual([
-      ['Total Bev (Customer)', STAGE_COLORS.Customer],
-      ['Argonaut (Talking)', STAGE_COLORS.Talking],
+    await waitFor(() => expect(L.state.pins.length).toBe(2));
+    expect(L.state.pins.map((p) => [p.title, p.fillColor, p.latlng])).toEqual([
+      ['Total Bev (Customer)', STAGE_COLORS.Customer, [39.86, -105.05]],
+      ['Argonaut (Talking)', STAGE_COLORS.Talking, [39.73, -104.98]],
     ]);
+    expect(L.state.pins.every((p) => p.group === L.group)).toBe(true);
+    expect(L.state.tiles).toEqual([{ url: OSM_TILES, attribution: expect.stringContaining('OpenStreetMap') }]);
+    expect(screen.queryByTestId('map-unavailable')).toBeNull();
 
+    const cleared = L.state.cleared;
     fireEvent.change(screen.getByLabelText('Stage'), { target: { value: 'Customer' } });
-    await waitFor(() => expect(made.length).toBe(3));
-    expect(made[0].setMap).toHaveBeenCalledWith(null);
-    expect(made[2].title).toBe('Total Bev (Customer)');
+    await waitFor(() => expect(L.state.pins.length).toBe(3));
+    expect(L.state.cleared).toBe(cleared + 1);
+    expect(L.state.pins[2].title).toBe('Total Bev (Customer)');
   });
 
   it('shows a refusal', async () => {

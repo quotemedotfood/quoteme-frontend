@@ -5,11 +5,18 @@
 // coordinates is in the list only. Contacts are never here: they are on
 // the store's own page, with Do not contact shown in the list.
 // Read only.
+//
+// THE MAP IS LEAFLET WITH OPENSTREETMAP TILES (Moose 12-15): no key and no
+// billing, so it draws while Google Cloud billing is overdue. The OSM
+// attribution stays on the map, as the tile licence asks; the PairIt
+// privacy page already names OpenStreetMap. Google Places address search
+// elsewhere is not touched.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { getAdminRetailMap, AdminRetailMapRow, AdminRetailMap } from '../../services/adminApi';
-import { loadGoogleMapsScript } from '../../hooks/useGooglePlaces';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
 export const STAGE_COLORS: Record<AdminRetailMapRow['stage'], string> = {
@@ -24,7 +31,9 @@ const FILTER_LABELS: Record<FilterKey, string> = {
   stage: 'Stage', region: 'Region', tier: 'Tier', delivery: 'Delivery', target_list: 'Target list',
 };
 // Colorado, where every store and target is today.
-const CENTER = { lat: 39.2, lng: -105.4 };
+const CENTER: [number, number] = [39.2, -105.4];
+export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export type MapFilters = Partial<Record<FilterKey, string>>;
 
@@ -42,35 +51,39 @@ function options(rows: AdminRetailMapRow[], key: (typeof FILTER_KEYS)[number]): 
 function StoresMap({ rows }: { rows: AdminRetailMapRow[] }) {
   const navigate = useNavigate();
   const el = useRef<HTMLDivElement | null>(null);
-  const map = useRef<google.maps.Map | null>(null);
-  const pins = useRef<google.maps.Marker[]>([]);
+  const map = useRef<L.Map | null>(null);
+  const pins = useRef<L.LayerGroup | null>(null);
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
   useEffect(() => {
-    let live = true;
-    loadGoogleMapsScript()
-      .then(() => {
-        if (!live || !el.current) return;
-        map.current = new google.maps.Map(el.current, { center: CENTER, zoom: 7, streetViewControl: false, mapTypeControl: false });
-        setReady(true);
-      })
-      .catch((e: Error) => live && setMapError(e.message));
-    return () => { live = false; };
+    if (!el.current) return;
+    try {
+      const m = L.map(el.current, { center: CENTER, zoom: 7 });
+      L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(m);
+      pins.current = L.layerGroup().addTo(m);
+      map.current = m;
+      setReady(true);
+    } catch (e) {
+      setMapError(e instanceof Error ? e.message : 'the map could not start');
+    }
+    return () => {
+      map.current?.remove();
+      map.current = null;
+      pins.current = null;
+    };
   }, []);
 
   useEffect(() => {
-    if (!ready || !map.current) return;
-    pins.current.forEach((p) => p.setMap(null));
-    pins.current = rows.filter(isPlaced).map((r) => {
-      const pin = new google.maps.Marker({
-        map: map.current!,
-        position: { lat: r.latitude!, lng: r.longitude! },
-        title: `${r.name} (${r.stage})`,
-        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 6, fillColor: STAGE_COLORS[r.stage], fillOpacity: 0.9, strokeColor: '#ffffff', strokeWeight: 1 },
-      });
-      pin.addListener('click', () => navigate(`/qm-admin/retail-locations/${r.id}`));
-      return pin;
+    if (!ready || !pins.current) return;
+    pins.current.clearLayers();
+    rows.filter(isPlaced).forEach((r) => {
+      L.circleMarker([r.latitude!, r.longitude!], {
+        radius: 6, color: '#ffffff', weight: 1, fillColor: STAGE_COLORS[r.stage], fillOpacity: 0.9,
+      })
+        .bindTooltip(`${r.name} (${r.stage})`)
+        .on('click', () => navigate(`/qm-admin/retail-locations/${r.id}`))
+        .addTo(pins.current!);
     });
   }, [ready, rows, navigate]);
 
