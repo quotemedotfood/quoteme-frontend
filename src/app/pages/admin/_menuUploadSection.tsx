@@ -6,6 +6,7 @@ import {
   getRestaurantMenuUpload,
   MenuUploadKind,
   MenuUploadStatus,
+  MenuUploadPairingProgress,
 } from '../../services/adminApi';
 import { TIMEOUT_MUTATION_MESSAGE } from '../../services/requestPolicy';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../components/ui/sheet';
@@ -76,6 +77,8 @@ interface Item {
   menuId?: string;
   /** False when sending the same file again cannot help (wrong type, too large here). */
   retry?: boolean;
+  /** While pairing runs: dishes paired of the dishes to pair, for the bar. */
+  bar?: { done: number; total: number };
 }
 
 interface Page {
@@ -146,8 +149,56 @@ const MAX_POLLS = 400;
 const DEFAULT_STALE_MS = 5 * 60 * 1000;
 const DEFAULT_SLOW_UPLOAD_MS = 30_000;
 
+// THE PAIRING COUNTER (Moose 12-15, Norcina: "I have no idea where it is, if
+// it's stuck, if everything is working or how long it'll take"). The server
+// sends pairing_progress while a run goes (QuoteMe #1308): the step, the
+// counts, the last step's time, a stuck flag after 11 minutes with no step,
+// and the time left from the pace so far. Stuck stops the polling and offers
+// Check again. Once done, pairing_short says whether every dish got 3 by the
+// glass and 3 bottles. An older server sends neither, and the lines below
+// stay as they were.
+export function stepTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+export function progressLine(label: string, g: MenuUploadPairingProgress): { message: string; stuck: boolean; bar?: { done: number; total: number } } {
+  const last = stepTime(g.step_at);
+  const lastLine = last ? ` Last step ${last}.` : '';
+  if (g.stuck) {
+    const minutes = Math.floor(g.seconds_since_step / 60);
+    return { message: `${label} received. No progress for ${minutes} minutes, so pairing may be stuck.${lastLine}`, stuck: true };
+  }
+  if (g.step === 'reading_list') return { message: `${label} received. Reading the wine list.${lastLine}`, stuck: false };
+  if (g.step === 'reading_menu') {
+    const wines = g.wines != null ? ` ${g.wines} wines read.` : '';
+    return { message: `${label} received.${wines} Reading the menu.${lastLine}`, stuck: false };
+  }
+  const total = g.dishes_total ?? 0;
+  const left = g.seconds_left != null ? ` About ${Math.max(1, Math.round(g.seconds_left / 60))} min left.` : '';
+  return {
+    message: `${label} received. Paired ${g.dishes_paired} of ${total} dishes.${lastLine}${left}`,
+    stuck: false,
+    bar: total > 0 ? { done: g.dishes_paired, total } : undefined,
+  };
+}
+
+export function doneLine(label: string, s: MenuUploadStatus): string | null {
+  const short = s.pairing_short;
+  const dishes = s.pairing?.dishes;
+  if (!short || dishes == null) return null;
+  const wines = s.kind === 'wine_list' && s.pairing?.wines != null ? ` ${s.pairing.wines} wines read.` : '';
+  const parts: string[] = [];
+  const say = (n: number, what: string) => { if (n > 0) parts.push(`${n} ${n === 1 ? 'is' : 'are'} ${what}`); };
+  say(short.dishes_unpaired, 'not paired');
+  say(short.dishes_short_glass, 'short by the glass');
+  say(short.dishes_short_bottle, 'short on bottles');
+  if (parts.length === 0) return `${label} received.${wines} Done: ${dishes} dishes, 3 by the glass and 3 bottles each.`;
+  return `${label} received.${wines} Done: ${dishes} dishes. ${parts.join(', ')}.`;
+}
+
 /** The line shown for a server read. terminal: stop polling. */
-export function describeUpload(s: MenuUploadStatus): { phase: Phase; message: string; terminal: boolean } {
+export function describeUpload(s: MenuUploadStatus): { phase: Phase; message: string; terminal: boolean; bar?: { done: number; total: number } } {
   const label = LABEL[s.kind] ?? 'File';
   if (s.status === 'extracting') return { phase: 'reading', message: 'Reading...', terminal: false };
   if (s.status === 'failed') {
@@ -158,6 +209,11 @@ export function describeUpload(s: MenuUploadStatus): { phase: Phase; message: st
   const p = s.pairing;
   // A cocktail list is kept on file; "stored" is its last step.
   if (p?.state === 'stored') return { phase: 'done', message: `${label} received.`, terminal: true };
+  if ((!p || p.state === 'pending' || p.state === 'started') && s.pairing_progress) {
+    const g = progressLine(label, s.pairing_progress);
+    if (g.stuck) return { phase: 'stalled', message: g.message, terminal: true };
+    return { phase: 'pairing', message: g.message, terminal: false, bar: g.bar };
+  }
   if (p?.state === 'started' && p.queue === 'queued') {
     return { phase: 'queued', message: `${label} received. Pairing queued.`, terminal: false };
   }
@@ -166,6 +222,8 @@ export function describeUpload(s: MenuUploadStatus): { phase: Phase; message: st
   }
   switch (p.state) {
     case 'done': {
+      const full = doneLine(label, s);
+      if (full) return { phase: 'done', message: full, terminal: true };
       const count = s.kind === 'wine_list'
         ? (p.wines != null ? `${p.wines} wines read. ` : '')
         : (p.dishes != null ? `${p.dishes} dishes read. ` : '');
@@ -265,7 +323,7 @@ function useMenuUploads({ restaurantId, pollMs, staleMs, slowUploadMs, maxPolls 
       }
       const d = describeUpload(res.data);
       const message = d.terminal ? d.message : withWait(key, d.phase, d.message);
-      patch(key, { phase: d.phase, message });
+      patch(key, { phase: d.phase, message, bar: d.bar });
       if (d.terminal) return;
       if (more) poll(key, menuId, n + 1);
       else patch(key, { phase: 'stalled', message: UPLOAD_COPY.stalled });
@@ -521,6 +579,18 @@ function UploadRows({ engine, testId = 'upload-item' }: { engine: Engine; testId
           )}
           <span className="font-medium text-[#2A2A2A] break-all">{it.label}</span>
           <span className={it.phase === 'failed' ? 'text-red-600' : 'text-gray-600'}>{it.message}</span>
+          {it.phase === 'pairing' && it.bar && (
+            <div
+              role="progressbar"
+              aria-label={`Pairing ${it.label}`}
+              aria-valuemin={0}
+              aria-valuemax={it.bar.total}
+              aria-valuenow={it.bar.done}
+              className="basis-full h-1.5 rounded-full bg-gray-100 overflow-hidden"
+            >
+              <div className="h-full bg-[#7FAEC2]" style={{ width: `${Math.min(100, Math.round((100 * it.bar.done) / it.bar.total))}%` }} />
+            </div>
+          )}
           {it.phase === 'stalled' && it.menuId && (
             <button
               type="button"

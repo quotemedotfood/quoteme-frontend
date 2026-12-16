@@ -4280,6 +4280,26 @@ export interface MenuUploadStatus {
      */
     queue?: 'queued' | 'running' | null;
   };
+  /**
+   * THE PAIRING COUNTER (QuoteMe #1308, Moose 12-15). While pairing runs: the
+   * run's counts and pace, with every time taken on the server. Absent from an
+   * older server, or when no run is going.
+   */
+  pairing_progress?: MenuUploadPairingProgress | null;
+  /** Once pairing is done: how many dishes came up short of 3 by the glass and 3 bottles. */
+  pairing_short?: { dishes_unpaired: number; dishes_short_glass: number; dishes_short_bottle: number } | null;
+}
+
+export interface MenuUploadPairingProgress {
+  step: 'reading_list' | 'reading_menu' | 'pairing';
+  wines: number | null;
+  dishes_total: number | null;
+  dishes_paired: number;
+  step_at: string;
+  seconds_since_step: number;
+  /** True after 11 minutes with no step (one model call may take up to 10). */
+  stuck: boolean;
+  seconds_left: number | null;
 }
 
 /**
