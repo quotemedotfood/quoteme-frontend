@@ -17,6 +17,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- LEGAL NAME FOR TWILIO (Moose 12-17). Twilio's A2P brand is Find Better
+         Food Inc with website quoteme.food; campaign 30907 said the site lacks
+         the registered business name. Reviewers read the raw HTML without
+         JavaScript, so this line lives here, outside the app, and stays visible.
+         Guarded by src/app/__tests__/legal-name-footer.test.ts. -->
+    <footer id="legal-name" style="padding:16px 24px;text-align:center;font:13px/1.5 'DM Sans',Arial,sans-serif;color:#5E5E59">
+      QuoteMe and PairIt are products of Find Better Food Inc.
+      <a href="https://www.pairitwines.com/business/privacy" style="color:inherit">Privacy</a> ·
+      <a href="https://www.pairitwines.com/business/terms" style="color:inherit">Terms</a>
+    </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
