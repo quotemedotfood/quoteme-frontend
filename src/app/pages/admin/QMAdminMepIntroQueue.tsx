@@ -1,14 +1,15 @@
 // QM ADMIN: THE MEP INTRO QUEUE (MEP platform part B, Moose 2026-11-13).
-// /qm-admin/mep-intros. Every MEP's starred people ("I can make this
+// /qm-admin/meps/intros. Every MEP's starred people ("I can make this
 // intro"), newest first, with the account each works at, so Moose can ask
 // the MEP for the intro. READER of GET /api/v1/admin/mep_connections/starred.
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getMepIntroQueue, MepIntroQueueRow } from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 import { personName, accountLabel } from '../../components/mep/PeopleList';
 
-export function QMAdminMepIntroQueue() {
+export function QMAdminMepIntroQueue({ tabs }: { tabs?: ReactNode } = {}) {
   const [rows, setRows] = useState<MepIntroQueueRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,10 +27,9 @@ export function QMAdminMepIntroQueue() {
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <Link to="/qm-admin/meps" className="text-sm text-[#7FAEC2] hover:underline">MEPs</Link>
-      <h1 className="text-2xl font-bold text-[#2A2A2A] mt-1 mb-1" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Intro queue
-      </h1>
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>MEPs</h1>
+
+      {tabs}
       <p className="text-sm text-gray-500 mb-6">People an MEP starred as an intro they can make.</p>
 
       {error && <p className="text-sm text-red-500">{error}</p>}

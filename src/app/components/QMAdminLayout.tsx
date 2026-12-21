@@ -1,95 +1,25 @@
 import { Link, Outlet, useLocation, Navigate, useNavigate } from 'react-router';
-import {
-  LayoutDashboard,
-  UserPlus,
-  Users,
-  Building2,
-  UserX,
-  UtensilsCrossed,
-  Landmark,
-  Radio,
-  Tag,
-  Cpu,
-  Activity,
-  ShieldCheck,
-  Layers,
-  BrainCircuit,
-  Target,
-  ChefHat,
-  Kanban,
-  LogOut,
-  BookmarkCheck,
-  FileUp,
-  Wine,
-  ListChecks,
-  BarChart3,
-  Hotel,
-  Store,
-  QrCode,
-  Handshake,
-  MessageSquare,
-  Camera,
-  Moon,
-  Sun,
-} from 'lucide-react';
+import { ChevronDown, LogOut, Moon, Sun } from 'lucide-react';
 import logoSquare from '/src/assets/e549e7d27b183e98e791f43494c715b8cc6ce7e9.png';
 import { useAuth } from '../contexts/AuthContext';
 import { isImpersonating } from '../utils/impersonate';
-import { FeedbackNavBadge } from './admin/FeedbackNavBadge';
-import { BrandDuplicatesNavBadge } from './admin/BrandDuplicatesNavBadge';
+import { ADMIN_NAV, navItemActive, type AdminNavItem } from './admin/qmAdminNav';
+import { getDiagnosticsEnabled } from '../services/adminApi';
 import { useQmAdminTheme } from './admin/qmAdminTheme';
-import type { ComponentType } from 'react';
+import { useEffect, useState } from 'react';
 
-// badge: an optional count shown on the item (Feedback's red number of notes
-// needing attention, Moose 2026-11-12).
-const navItems: Array<{ icon: typeof LayoutDashboard; label: string; path: string; badge?: ComponentType }> = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/qm-admin' },
-  { icon: MessageSquare, label: 'Feedback', path: '/qm-admin/feedback', badge: FeedbackNavBadge },
-  { icon: UserPlus, label: 'Signups', path: '/qm-admin/signups' },
-  { icon: Users, label: 'Users', path: '/qm-admin/users' },
-  { icon: Building2, label: 'Distributors', path: '/qm-admin/distributors' },
-  { icon: UserX, label: 'Unassociated', path: '/qm-admin/unassociated-reps' },
-  { icon: UtensilsCrossed, label: 'Restaurants', path: '/qm-admin/restaurants' },
-  { icon: Landmark, label: 'Restaurant Groups', path: '/qm-admin/restaurant-groups' },
-  { icon: Hotel, label: 'Hotels', path: '/qm-admin/hotels' },
-  // Stores: restaurants marked retail, each with its own wine catalog.
-  { icon: Store, label: 'Retail', path: '/qm-admin/retail-locations' },
-  // Blank stickers for stores, made in batches for the printer.
-  { icon: QrCode, label: 'Sticker codes', path: '/qm-admin/sticker-codes' },
-  { icon: Handshake, label: 'MEPs', path: '/qm-admin/meps' },
-  { icon: FileUp, label: 'Restaurant loads', path: '/qm-admin/restaurant-loads' },
-  // A diner's photos of a bottle list, waiting for the team (Moose 11-12).
-  { icon: Camera, label: 'Bottle list photos', path: '/qm-admin/bottle-list-photos' },
-  { icon: ChefHat, label: 'Chefs', path: '/qm-admin/chefs' },
-  { icon: Cpu, label: 'Matching', path: '/qm-admin/matching-engine' },
-  // Brands carries a count of suggested duplicate producers to check (Moose 11-28).
-  { icon: Tag, label: 'Brands', path: '/qm-admin/brands', badge: BrandDuplicatesNavBadge },
-  // Wine brands (producers) with the Everywhere tick (Moose 11-23).
-  { icon: Wine, label: 'Wine producers', path: '/qm-admin/wine-producers' },
-  { icon: ShieldCheck, label: 'Ingestion Rules', path: '/qm-admin/brand-rules' },
-  { icon: Layers, label: 'Cluster Labels', path: '/qm-admin/cluster-labels' },
-  { icon: BrainCircuit, label: 'Gap Filler', path: '/qm-admin/knowledge-gap-filler' },
-  { icon: Target, label: 'Needs Your Call', path: '/qm-admin/needs-your-pick' },
-  { icon: BookmarkCheck, label: 'Memory Learnings', path: '/qm-admin/memory-learnings' },
-  { icon: Kanban, label: 'Status Board', path: '/qm-admin/product-pipeline' },
-  { icon: Radio, label: 'Command', path: '/qm-admin/conference-command' },
-  { icon: Activity, label: 'Health', path: '/qm-admin/health' },
-];
-
-// Sidebar sections: each renders under its own heading after the main list.
-// Beverages is its own section (Moose, 2026-10-27): the beverage corpus and
-// its wine match review queue.
-export const navSections = [
-  {
-    label: 'Beverages',
-    items: [
-      { icon: Wine, label: 'Wines', path: '/qm-admin/beverages/wines' },
-      { icon: ListChecks, label: 'Review matches', path: '/qm-admin/beverages/review-matches' },
-      // Data summary (Moose, 2026-10-30): counts per market, read against coverage.
-      { icon: BarChart3, label: 'Data summary', path: '/qm-admin/data-summary' },
-    ],
-  },
-];
+// Diagnose shows only when the server has diagnostics on. Asked when the
+// quoting section is open, not on every admin page.
+function useDiagnosticsEnabled(ask: boolean): boolean {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (!ask) return;
+    let live = true;
+    getDiagnosticsEnabled().then((res) => { if (live) setEnabled(!!res.data?.enabled); });
+    return () => { live = false; };
+  }, [ask]);
+  return enabled;
+}
 
 export function QMAdminLayout() {
   const location = useLocation();
@@ -101,6 +31,19 @@ export function QMAdminLayout() {
     !isLoading && user?.role === 'quoteme_admin' && !isImpersonating(),
   );
   const themeLabel = theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode';
+
+  // A folded section opens by hand, and by itself when you are on one of its pages.
+  const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
+  const sections = ADMIN_NAV.map((section) => ({
+    ...section,
+    open: !section.folded
+      || (unfolded[section.key] ?? section.items.some((item) => navItemActive(item, location.pathname))),
+  }));
+  const diagnostics = useDiagnosticsEnabled(
+    !isLoading && user?.role === 'quoteme_admin' && sections.some((s) => s.folded && s.open),
+  );
+  const shown = (items: AdminNavItem[]) => items.filter((item) => !item.needsDiagnostics || diagnostics);
+  const toggleSection = (key: string, open: boolean) => setUnfolded((prev) => ({ ...prev, [key]: !open }));
 
   function handleSignOut() {
     logout();
@@ -134,10 +77,7 @@ export function QMAdminLayout() {
   // admin chrome must not leak into what a live distributor like Fish Guys sees.
   const impersonating = isImpersonating();
 
-  const isActive = (path: string) => {
-    if (path === '/qm-admin') return location.pathname === '/qm-admin' || location.pathname === '/qm-admin/';
-    return location.pathname.startsWith(path);
-  };
+  const isActive = (item: AdminNavItem) => navItemActive(item, location.pathname);
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -153,38 +93,32 @@ export function QMAdminLayout() {
         </div>
 
         <nav className="flex-1 py-4 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.path);
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-3 px-4 py-2.5 mx-2 rounded-lg text-sm transition-colors ${
-                  active
-                    ? 'bg-[#7FAEC2]/10 text-[#7FAEC2] font-medium'
-                    : 'text-[#4F4F4F] hover:bg-gray-50'
-                }`}
-              >
-                <Icon size={18} />
-                <span>{item.label}</span>
-                {item.badge && <item.badge />}
-              </Link>
-            );
-          })}
-          {navSections.map((section) => (
-            <div key={section.label} className="mt-4" data-testid={`qm-admin-nav-section-${section.label.toLowerCase()}`}>
-              <div className="px-6 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                {section.label}
-              </div>
-              {section.items.map((item) => {
+          {sections.map((section) => (
+            <div key={section.key} className="mb-3" data-testid={`qm-admin-nav-section-${section.key}`}>
+              {section.folded ? (
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.key, section.open)}
+                  aria-expanded={section.open}
+                  className="w-full flex items-center justify-between px-6 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500 hover:text-[#2A2A2A]"
+                >
+                  {section.label}
+                  <ChevronDown size={14} aria-hidden="true" className={section.open ? '' : '-rotate-90'} />
+                </button>
+              ) : (
+                <div className="px-6 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                  {section.label}
+                </div>
+              )}
+              {section.open && shown(section.items).map((item) => {
                 const Icon = item.icon;
-                const active = isActive(item.path);
+                const active = isActive(item);
                 return (
                   <Link
                     key={item.path}
                     to={item.path}
-                    className={`flex items-center gap-3 px-4 py-2.5 mx-2 rounded-lg text-sm transition-colors ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center gap-3 px-4 py-2 mx-2 rounded-lg text-sm transition-colors ${
                       active
                         ? 'bg-[#7FAEC2]/10 text-[#7FAEC2] font-medium'
                         : 'text-[#4F4F4F] hover:bg-gray-50'
@@ -192,6 +126,7 @@ export function QMAdminLayout() {
                   >
                     <Icon size={18} />
                     <span>{item.label}</span>
+                    {item.badge && <item.badge />}
                   </Link>
                 );
               })}
@@ -240,24 +175,41 @@ export function QMAdminLayout() {
           >
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           </button>
-          {[...navItems, ...navSections.flatMap((section) => section.items)].map((item) => {
-            const active = isActive(item.path);
-            const Badge = (item as { badge?: ComponentType }).badge;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                  active ? 'bg-[#7FAEC2] text-white' : 'text-[#4F4F4F] bg-gray-100'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1">
-                  {item.label}
-                  {Badge && <Badge />}
-                </span>
-              </Link>
-            );
-          })}
+          {sections.flatMap((section) => [
+            ...(section.folded
+              ? [
+                  <button
+                    key={section.key}
+                    type="button"
+                    onClick={() => toggleSection(section.key, section.open)}
+                    aria-expanded={section.open}
+                    className="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium text-[#4F4F4F] border border-gray-300 inline-flex items-center gap-1"
+                  >
+                    {section.label}
+                    <ChevronDown size={12} aria-hidden="true" className={section.open ? '' : '-rotate-90'} />
+                  </button>,
+                ]
+              : []),
+            ...(section.open ? shown(section.items) : []).map((item) => {
+              const active = isActive(item);
+              const Badge = item.badge;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    active ? 'bg-[#7FAEC2] text-white' : 'text-[#4F4F4F] bg-gray-100'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {item.label}
+                    {Badge && <Badge />}
+                  </span>
+                </Link>
+              );
+            }),
+          ])}
         </div>
       </div>
       )}

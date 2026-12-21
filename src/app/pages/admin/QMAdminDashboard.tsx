@@ -4,7 +4,7 @@ import { AlertTriangle, UserPlus, FileText, UserX } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAdminStats, AdminStats } from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
-import { StoreCorpusCard } from './_storeCorpusCard';
+import { HealthCard } from './_healthCard';
 
 export function QMAdminDashboard() {
   const { user } = useAuth();
@@ -28,28 +28,28 @@ export function QMAdminDashboard() {
           label: 'Unassigned Quotes',
           value: stats.pending_quotes,
           icon: FileText,
-          path: '/qm-admin/signups',
+          path: '/qm-admin/users/new',
           color: '#7FAEC2',
         },
         {
           label: 'Flagged Reps',
           value: stats.flagged_users,
           icon: AlertTriangle,
-          path: '/qm-admin/signups?flagged=true',
+          path: '/qm-admin/users/new?flagged=true',
           color: '#E5A84B',
         },
         {
           label: 'New Signups (7d)',
           value: stats.new_signups_week,
           icon: UserPlus,
-          path: '/qm-admin/signups',
+          path: '/qm-admin/users/new',
           color: '#7FAEC2',
         },
         {
           label: 'Unassociated Reps',
           value: stats.unassociated_reps,
           icon: UserX,
-          path: '/qm-admin/unassociated-reps',
+          path: '/qm-admin/users/no-distributor',
           color: '#E07A5F',
         },
       ]
@@ -100,7 +100,7 @@ export function QMAdminDashboard() {
         </div>
       )}
 
-      <StoreCorpusCard />
+      <HealthCard />
     </div>
   );
 }

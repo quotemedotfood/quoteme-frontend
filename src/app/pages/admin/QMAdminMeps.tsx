@@ -5,6 +5,7 @@
 // MEPs are added by the backend's meps:add task, not from this page.
 // Stars (MEP platform, part A, Moose 2026-11-13): each MEP's starred
 // accounts, from GET /api/v1/admin/meps/:id/stars, opened per row.
+import type { ReactNode } from 'react';
 import { Fragment, useEffect, useState } from 'react';
 import { Mail, Star } from 'lucide-react';
 import { Button } from '../../components/ui/button';
@@ -34,7 +35,7 @@ const STAR_TYPE_LABEL: Record<AdminMepStar['account_type'], string> = {
   restaurant: 'Restaurant',
 };
 
-export function QMAdminMeps() {
+export function QMAdminMeps({ tabs }: { tabs?: ReactNode } = {}) {
   const [meps, setMeps] = useState<AdminMep[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -98,9 +99,8 @@ export function QMAdminMeps() {
       >
         MEPs
       </h1>
-      <p className="-mt-4 mb-6 text-sm">
-        <a href="/qm-admin/mep-intros" className="text-[#7FAEC2] hover:underline">Intro queue</a>
-      </p>
+
+      {tabs}
 
       {loading && <p className="text-sm text-gray-400 py-8">Loading…</p>}
       {error && <p className="text-sm text-red-500 py-8">{error}</p>}

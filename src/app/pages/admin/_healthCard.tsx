@@ -5,7 +5,6 @@ import {
   getAdminHealth, HealthCheck,
   getAdminHealthHistory, HealthHistory, HealthHistoryEntry
 } from '../../services/adminApi';
-import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
 const STATUS_ICON: Record<string, JSX.Element> = {
   ok: <CheckCircle2 className="w-5 h-5 text-green-500" />,
@@ -73,7 +72,10 @@ function HistoryDots({ history }: { history: HealthHistoryEntry[] }) {
   );
 }
 
-export function QMAdminHealth() {
+// Service health on the Dashboard (Moose 2026-12-21; it was its own page). The
+// overall state always shows; the services are one click away, and open by
+// themselves when one of them is not ok.
+export function HealthCard() {
   const [health, setHealth] = useState<HealthCheck | null>(null);
   const [history, setHistory] = useState<HealthHistory | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,16 +111,11 @@ export function QMAdminHealth() {
   const overall = OVERALL_CONFIG[overallKey] || OVERALL_CONFIG.healthy;
 
   return (
-    <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <div className="flex items-center justify-between mb-6">
+    <section aria-label="System health" className="bg-white border border-gray-200 rounded-xl p-5 mt-6" data-testid="health-card">
+      <div className="flex items-center justify-between mb-4">
         <div>
-          <h1
-            className="text-2xl font-bold text-[#2A2A2A]"
-            style={{ fontFamily: "'Playfair Display', serif" }}
-          >
-            System Health
-          </h1>
-          <p className="text-sm text-[#4F4F4F] mt-1 flex items-center gap-1">
+          <h2 className="text-sm font-semibold text-[#2A2A2A]">System health</h2>
+          <p className="text-xs text-[#4F4F4F] mt-1 flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
             {loading ? 'Checking...' : `Updated ${secondsAgo}s ago · auto-refreshes every 60s`}
           </p>
@@ -130,7 +127,7 @@ export function QMAdminHealth() {
       </div>
 
       {health && (
-        <div className={`rounded-xl border-2 px-5 py-4 mb-6 ${overall.bg}`}>
+        <div className={`rounded-xl border-2 px-5 py-4 mb-4 ${overall.bg}`}>
           <div className="flex items-center gap-3">
             {overall.icon}
             <div>
@@ -148,6 +145,8 @@ export function QMAdminHealth() {
       {loading && !health && <p className="text-sm text-gray-400 py-8">Checking services...</p>}
 
       {health && (
+        <details key={overallKey} open={overallKey !== 'healthy'}>
+        <summary className="text-sm text-[#3D7D99] cursor-pointer mb-3">Each service</summary>
         <div className="space-y-3">
           {Object.entries(health.services).map(([key, service]) => {
             const serviceHistory = history?.services?.[key];
@@ -180,7 +179,8 @@ export function QMAdminHealth() {
             );
           })}
         </div>
+        </details>
       )}
-    </div>
+    </section>
   );
 }

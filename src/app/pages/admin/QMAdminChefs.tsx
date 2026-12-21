@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, UserCheck } from 'lucide-react';
 import { Input } from '../../components/ui/input';
@@ -46,7 +47,7 @@ function chefLabel(chef: { first_name?: string | null; last_name?: string | null
   return [chef.first_name, chef.last_name].filter(Boolean).join(' ') || chef.email;
 }
 
-export function QMAdminChefs() {
+export function QMAdminChefs({ tabs }: { tabs?: ReactNode } = {}) {
   const [chefs, setChefs] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -194,10 +195,12 @@ export function QMAdminChefs() {
           className="text-2xl font-bold text-[#2A2A2A]"
           style={{ fontFamily: "'Playfair Display', serif" }}
         >
-          Chef Accounts
+          Users
         </h1>
         <span className="text-sm text-gray-400">{filtered.length} chefs</span>
       </div>
+
+      {tabs}
 
       {/* Reason modal */}
       {showReasonFor && (

@@ -112,7 +112,7 @@ export function QMAdminRestaurantLoads({ pollMs = RESTAURANT_LOAD_POLL_MS }: { p
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
       <h1 className="text-2xl font-bold text-[#2A2A2A] mb-2" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Restaurant loads
+        Loads
       </h1>
       <p className="text-sm text-gray-500 mb-6 max-w-2xl">
         Upload a crawler CSV export. The server runs a dry run first, which writes nothing. Open the

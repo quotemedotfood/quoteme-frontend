@@ -11,9 +11,9 @@
 // attribution stays on the map, as the tile licence asks; the PairIt
 // privacy page already names OpenStreetMap. Google Places address search
 // elsewhere is not touched.
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
 import { getAdminRetailMap, AdminRetailMapRow, AdminRetailMap } from '../../services/adminApi';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -97,7 +97,7 @@ function StoresMap({ rows }: { rows: AdminRetailMapRow[] }) {
   return <div ref={el} className="w-full h-[480px] rounded-lg border border-gray-200" data-testid="stores-map" />;
 }
 
-export function QMAdminRetailMap() {
+export function QMAdminRetailMap({ tabs }: { tabs?: ReactNode } = {}) {
   const [data, setData] = useState<AdminRetailMap | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<MapFilters>({});
@@ -133,10 +133,9 @@ export function QMAdminRetailMap() {
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <Link to="/qm-admin/retail-locations" className="inline-flex items-center gap-1 text-sm text-[#7FAEC2] hover:underline mb-4">
-        <ArrowLeft size={14} /> Retail
-      </Link>
-      <h1 className="text-xl font-semibold text-[#2A2A2A] mb-4">Retail stores map</h1>
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>Retail</h1>
+
+      {tabs}
 
       {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
       {!data && !error && <p className="text-sm text-gray-400">Loading…</p>}

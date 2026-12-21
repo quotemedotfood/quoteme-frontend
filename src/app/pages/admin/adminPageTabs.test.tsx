@@ -1,0 +1,75 @@
+// The pages that now share a sidebar item show their tab row, and the
+// Dashboard's cards point at the new addresses (Moose 2026-12-21).
+//   T1 Users: New, Chef and No distributor keep their own page and get the row
+//   T2 Retail: Stores (with the store corpus card), Map and Sticker codes
+//   T3 MEPs: the list and the intros
+//   T4 Dashboard links go straight to a page, never through a redirect
+//
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
+
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: 'quoteme_admin', first_name: 'M' } }) }));
+vi.mock('../../services/adminApi', async (orig) => {
+  const real = await orig<Record<string, unknown>>();
+  const quiet = Object.fromEntries(Object.entries(real).map(([k, v]) => [k, typeof v === 'function' ? vi.fn().mockResolvedValue({ error: 'off' }) : v]));
+  return {
+    ...quiet,
+    getAdminStats: vi.fn().mockResolvedValue({ data: { pending_quotes: 1, flagged_users: 2, new_signups_week: 3, unassociated_reps: 4 } }),
+  };
+});
+
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, type AdminPageTab } from '../../components/admin/AdminPageTabs';
+import { ADMIN_MOVED } from '../../components/admin/qmAdminNav';
+import { QMAdminUsers } from './QMAdminUsers';
+import { QMAdminSignups } from './QMAdminSignups';
+import { QMAdminChefs } from './QMAdminChefs';
+import { QMAdminUnassociatedReps } from './QMAdminUnassociatedReps';
+import { QMAdminRetailLocations } from './QMAdminRetailLocations';
+import { QMAdminRetailMap } from './QMAdminRetailMap';
+import { QMAdminStickerCodes } from './QMAdminStickerCodes';
+import { QMAdminMeps } from './QMAdminMeps';
+import { QMAdminMepIntroQueue } from './QMAdminMepIntroQueue';
+import { QMAdminDashboard } from './QMAdminDashboard';
+
+afterEach(cleanup);
+
+type Tabbed = (p: { tabs?: ReactElement; footer?: ReactElement }) => ReactElement;
+const CASES: Array<[string, string, AdminPageTab[], Tabbed]> = [
+  ['T1', 'Users', USER_TABS, QMAdminUsers as Tabbed],
+  ['T1', 'Users', USER_TABS, QMAdminSignups as Tabbed],
+  ['T1', 'Users', USER_TABS, QMAdminChefs as Tabbed],
+  ['T1', 'Users', USER_TABS, QMAdminUnassociatedReps as Tabbed],
+  ['T2', 'Retail', RETAIL_TABS, QMAdminRetailLocations as Tabbed],
+  ['T2', 'Retail', RETAIL_TABS, QMAdminRetailMap as Tabbed],
+  ['T2', 'Retail', RETAIL_TABS, QMAdminStickerCodes as Tabbed],
+  ['T3', 'MEPs', MEP_TABS, QMAdminMeps as Tabbed],
+  ['T3', 'MEPs', MEP_TABS, QMAdminMepIntroQueue as Tabbed],
+];
+
+describe('admin pages that share a sidebar item', () => {
+  it.each(CASES)('%s %s shows its title and tab row (%#)', (_g, title, tabs, Page) => {
+    const order = CASES.filter((c) => c[1] === title).findIndex((c) => c[3] === Page);
+    render(<MemoryRouter initialEntries={[tabs[order].to]}><Page tabs={<AdminPageTabs tabs={tabs} label={title} />} /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
+    const nav = screen.getByRole('navigation', { name: title });
+    const links = [...nav.querySelectorAll('a')];
+    expect(links.map((a) => a.textContent)).toEqual(tabs.map((t) => t.label));
+    expect(links.filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.textContent)).toEqual([tabs[order].label]);
+  });
+
+  it('T2 shows the store corpus card under the store list', () => {
+    render(<MemoryRouter><QMAdminRetailLocations footer={<div data-testid="corpus" />} /></MemoryRouter>);
+    expect(screen.getByTestId('corpus')).toBeTruthy();
+  });
+
+  it('T4 the Dashboard never links to an address that moved', async () => {
+    render(<MemoryRouter><QMAdminDashboard /></MemoryRouter>);
+    await screen.findByText('Unassociated Reps');
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href')!.split('?')[0]);
+    expect(hrefs.length).toBeGreaterThanOrEqual(4);
+    expect(hrefs.filter((x) => x.replace('/qm-admin/', '') in ADMIN_MOVED)).toEqual([]);
+  });
+});

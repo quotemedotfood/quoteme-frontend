@@ -6,6 +6,7 @@
 // Prospect. Writes POST /api/v1/admin/retail_locations. A new store needs a name,
 // a city and a state, and starts as a prospect: it answers no shopper until
 // someone marks it live on its own page.
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Search, Plus } from 'lucide-react';
@@ -71,7 +72,7 @@ export function StageBadge({ stage }: { stage: RetailStage }) {
   );
 }
 
-export function QMAdminRetailLocations() {
+export function QMAdminRetailLocations({ tabs, footer }: { tabs?: ReactNode; footer?: ReactNode } = {}) {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('prospect');
   const [result, setResult] = useState<AdminRetailStagePage | null>(null);
@@ -151,8 +152,10 @@ export function QMAdminRetailLocations() {
         className="text-2xl font-bold text-[#2A2A2A] mb-6"
         style={{ fontFamily: "'Playfair Display', serif" }}
       >
-        Retail locations
+        Retail
       </h1>
+
+      {tabs}
 
       {/* New store: a name, a city and a state. The rest is on its page. */}
       <div className="flex flex-wrap items-center gap-2 mb-6">
@@ -246,7 +249,6 @@ export function QMAdminRetailLocations() {
           />
         </div>
         <span className="text-xs text-gray-400">{(result?.total ?? 0).toLocaleString()} stores</span>
-        <Link to="/qm-admin/retail-locations/map" className="text-sm text-[#7FAEC2] hover:underline ml-auto">Map</Link>
       </div>
 
       {loading && stores.length === 0 && <p className="text-sm text-gray-400 py-8">Loading…</p>}
@@ -311,6 +313,8 @@ export function QMAdminRetailLocations() {
           </Button>
         </div>
       )}
+
+      {footer}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Archive, ArchiveRestore } from 'lucide-react';
 import { Input } from '../../components/ui/input';
@@ -48,7 +49,7 @@ const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
 type SortField = 'name' | 'email' | 'role' | 'status' | 'created_at';
 type SortDir = 'asc' | 'desc';
 
-export function QMAdminSignups() {
+export function QMAdminSignups({ tabs }: { tabs?: ReactNode } = {}) {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -175,8 +176,10 @@ export function QMAdminSignups() {
         className="text-2xl font-bold text-[#2A2A2A] mb-6"
         style={{ fontFamily: "'Playfair Display', serif" }}
       >
-        Signup Pipeline
+        Users
       </h1>
+
+      {tabs}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 mb-5">
