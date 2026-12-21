@@ -1,10 +1,11 @@
-// QM admin Wine producers (Moose 2026-11-23, QuoteMe #1042). The producer rows
-// of brands, which the Brands page does not list (it shows companies that log
-// in). Moose ticks "Everywhere" on a brand a shopper finds in any Colorado
+// QM admin Producers (Moose 2026-11-23, QuoteMe #1042; one page with Companies
+// and Duplicates since 2026-12-21). The producer rows of brands, wine and
+// liquor, which the Companies tab does not list (it shows companies that log in). Moose ticks "Everywhere" on a brand a shopper finds in any Colorado
 // grocery or chain liquor store, and checks the list here. No rank: yes or no.
 //
 // Reads GET /api/v1/admin/wine_producers (?q, ?everywhere, ?page).
 // Writes PATCH /api/v1/admin/wine_producers/:id { everywhere }.
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -18,7 +19,7 @@ import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin
 type Show = 'all' | 'yes' | 'no';
 const SHOW_LABELS: Record<Show, string> = { all: 'All', yes: 'Everywhere', no: 'Not everywhere' };
 
-export function QMAdminWineProducers() {
+export function QMAdminWineProducers({ tabs }: { tabs?: ReactNode } = {}) {
   const [rows, setRows] = useState<AdminWineProducer[]>([]);
   const [total, setTotal] = useState(0);
   const [everywhereTotal, setEverywhereTotal] = useState(0);
@@ -75,19 +76,22 @@ export function QMAdminWineProducers() {
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-2" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Wine producers
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
+        Producers
       </h1>
+
+      {tabs}
+
       <p className="text-sm text-gray-500 mb-6 max-w-2xl">
-        Every wine brand in our corpus. Tick <strong>Everywhere</strong> on a brand a shopper finds in any Colorado grocery or chain liquor store. Stores and companies that log in are on the Brands and Retail pages, not here.
+        Every wine and liquor producer in our corpus. Tick <strong>Everywhere</strong> on a brand a shopper finds in any Colorado grocery or chain liquor store. Companies that log in are on the Companies tab, and stores are on the Retail page.
       </p>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search wine producers…"
-          aria-label="Search wine producers"
+          placeholder="Search producers…"
+          aria-label="Search producers"
           className="max-w-xs"
         />
         <div className="flex gap-1" role="group" aria-label="Show">
@@ -112,7 +116,7 @@ export function QMAdminWineProducers() {
       {rowError && <p role="alert" className="text-xs text-red-500 mb-2">{rowError}</p>}
       {error && <p className="text-sm text-red-500 py-4" role="alert">{error}</p>}
       {loading && rows.length === 0 && <p className="text-sm text-gray-400 py-8">Loading…</p>}
-      {!loading && !error && rows.length === 0 && <p className="text-sm text-gray-400 py-8">No wine producers match.</p>}
+      {!loading && !error && rows.length === 0 && <p className="text-sm text-gray-400 py-8">No producers match.</p>}
 
       {rows.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto max-w-3xl">
@@ -121,7 +125,7 @@ export function QMAdminWineProducers() {
               <tr>
                 <th className="text-left px-4 py-2 font-medium text-gray-600 text-xs w-28">Everywhere</th>
                 <th className="text-left px-4 py-2 font-medium text-gray-600 text-xs">Name</th>
-                <th className="text-right px-4 py-2 font-medium text-gray-600 text-xs">Wines</th>
+                <th className="text-right px-4 py-2 font-medium text-gray-600 text-xs">Wines and liquors</th>
                 <th className="text-left px-4 py-2 font-medium text-gray-600 text-xs">Id</th>
               </tr>
             </thead>

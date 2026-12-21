@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Search, Plus, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -14,19 +15,15 @@ import {
 import { getAdminBrands, createAdminBrand, AdminBrand } from '../../services/adminApi';
 import { AdminEmptyState } from './_adminEmptyState';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
-import { BrandDuplicatesTab } from './_brandDuplicatesTab';
-
-const tabBtn = (on: boolean) =>
-  `px-3 py-1.5 rounded-full text-sm border ${on ? 'bg-[#2A2A2A] text-white border-[#2A2A2A]' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'}`;
 
 type SortField = 'name' | 'status' | 'created_at';
 type SortDir = 'asc' | 'desc';
 
-export function QMAdminBrands() {
+// The Companies tab of Producers (Moose 2026-12-21): brands that log in. The
+// producers themselves are QMAdminWineProducers, and the Duplicates tab is
+// QMAdminProducerDuplicates.
+export function QMAdminBrands({ tabs }: { tabs?: ReactNode } = {}) {
   const navigate = useNavigate();
-  // ?tab=duplicates opens the Duplicates tab (Moose 11-28).
-  const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'duplicates' ? 'duplicates' : 'all';
   const [brands, setBrands] = useState<AdminBrand[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +87,7 @@ export function QMAdminBrands() {
       setNewName('');
       loadBrands();
     } else {
-      setError(res.error || 'Failed to create brand');
+      setError(res.error || 'Failed to create the company');
     }
   }
 
@@ -103,34 +100,30 @@ export function QMAdminBrands() {
           className="text-2xl font-bold text-[#2A2A2A]"
           style={{ fontFamily: "'Playfair Display', serif" }}
         >
-          Brands
+          Producers
         </h1>
         <Button
           onClick={() => setShowCreate(!showCreate)}
           className="bg-[#7FAEC2] hover:bg-[#6A9AB0] text-white"
         >
-          <Plus size={16} className="mr-1" /> Create Brand
+          <Plus size={16} className="mr-1" /> Create company
         </Button>
       </div>
 
-      <div className="flex gap-2 mb-5" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'all'} className={tabBtn(tab === 'all')} onClick={() => setParams({})}>
-          All brands
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'duplicates'} className={tabBtn(tab === 'duplicates')} onClick={() => setParams({ tab: 'duplicates' })}>
-          Duplicates
-        </button>
-      </div>
+      {tabs}
 
-      {tab === 'duplicates' ? <BrandDuplicatesTab /> : (<>
+      <p className="text-sm text-gray-500 mb-5 max-w-2xl">
+        Companies that log in. The producers of our wines and liquors are on the Producers tab.
+      </p>
+
       {/* Create Form */}
       {showCreate && (
         <div className="bg-white border border-gray-200 rounded-xl p-5 mb-5">
-          <h3 className="font-medium text-[#2A2A2A] mb-3">New Brand</h3>
+          <h3 className="font-medium text-[#2A2A2A] mb-3">New company</h3>
           <div className="flex flex-wrap gap-3 items-end">
             <div className="flex-1 min-w-[180px]">
               <label className="text-xs text-gray-500 mb-1 block">Name *</label>
-              <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Brand name..." />
+              <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Company name..." />
             </div>
             <Button onClick={handleCreate} disabled={creating || !newName.trim()} className="bg-[#7FAEC2] hover:bg-[#6A9AB0] text-white">
               {creating ? 'Creating...' : 'Create'}
@@ -144,15 +137,15 @@ export function QMAdminBrands() {
       <div className="flex items-center gap-3 mb-5">
         <div className="relative flex-1 max-w-sm">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search brands..." className="pl-9" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search companies..." className="pl-9" />
         </div>
-        <span className="text-xs text-gray-400 ml-auto">{filtered.length} brands</span>
+        <span className="text-xs text-gray-400 ml-auto">{filtered.length} companies</span>
       </div>
 
-      {loading && <p className="text-sm text-gray-400 py-8">Loading brands...</p>}
+      {loading && <p className="text-sm text-gray-400 py-8">Loading companies...</p>}
       {error && <p className="text-sm text-red-500 py-8">{error}</p>}
 
-      {!loading && !error && filtered.length === 0 && <AdminEmptyState label="brands" />}
+      {!loading && !error && filtered.length === 0 && <AdminEmptyState label="companies" />}
 
       {!loading && filtered.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -192,7 +185,6 @@ export function QMAdminBrands() {
           </div>
         </div>
       )}
-      </>)}
     </div>
   );
 }

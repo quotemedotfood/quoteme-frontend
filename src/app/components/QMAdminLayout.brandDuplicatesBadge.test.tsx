@@ -1,4 +1,4 @@
-// The QM admin sidebar's Brands item carries a red count of suggested
+// The QM admin sidebar's Producers item (Brands until 2026-12-21) carries a red count of suggested
 // duplicate producer groups to check (Moose 2026-11-28). It updates when the
 // Duplicates tab reports a change and hides at zero.
 //
@@ -28,18 +28,18 @@ function renderLayout() {
   );
 }
 
-const brandsLink = () => screen.getAllByRole('link', { name: /^Brands/ }).find((a) => a.className.includes('gap-3'))!;
+const producersLink = () => screen.getAllByRole('link', { name: /^Producers/ }).find((a) => a.className.includes('gap-3'))!;
 
-describe('QMAdminLayout: Brands duplicates flag', () => {
-  it('shows the count on Brands and follows the tab', async () => {
+describe('QMAdminLayout: Producers duplicates flag', () => {
+  it('shows the count on Producers and follows the tab', async () => {
     m.getAdminFeedbackAttentionCount.mockResolvedValue({ data: { attention_count: 0 } });
     m.getAdminBrandDuplicateCount.mockResolvedValue({ data: { count: 58 } });
     renderLayout();
-    await waitFor(() => expect(brandsLink().textContent).toContain('58'));
-    expect(brandsLink().getAttribute('href')).toBe('/qm-admin/brands');
+    await waitFor(() => expect(producersLink().textContent).toContain('58'));
+    expect(producersLink().getAttribute('href')).toBe('/qm-admin/producers');
 
     act(() => announceBrandDuplicatesChanged(57));
-    await waitFor(() => expect(brandsLink().textContent).toContain('57'));
+    await waitFor(() => expect(producersLink().textContent).toContain('57'));
 
     act(() => announceBrandDuplicatesChanged(0));
     await waitFor(() => expect(screen.queryAllByTestId('brand-duplicates-badge')).toHaveLength(0));

@@ -115,7 +115,7 @@ function CountTable<T>({
   );
 }
 
-export function QMAdminDataSummary() {
+export function QMAdminDataSummary({ tabs }: { tabs?: ReactNode } = {}) {
   const [state, setState] = useState('');
   const [city, setCity] = useState('');
   const [limit, setLimit] = useState(25);
@@ -147,9 +147,12 @@ export function QMAdminDataSummary() {
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-1" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Data summary
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
+        Drinks
       </h1>
+
+      {tabs}
+
       <p className="text-sm text-gray-500 mb-4">
         Counts from restaurant wine lists. Market is the city and state in each restaurant's address.
         Every number reads against the coverage strip.

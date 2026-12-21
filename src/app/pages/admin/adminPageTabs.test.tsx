@@ -3,6 +3,8 @@
 //   T1 Users: New, Chef and No distributor keep their own page and get the row
 //   T2 Retail: Stores (with the store corpus card), Map and Sticker codes
 //   T3 MEPs: the list and the intros
+//   T5 Drinks: the list and the Data summary
+//   T6 Producers: producers (wine and liquor), companies, and duplicates
 //   T4 Dashboard links go straight to a page, never through a redirect
 //
 // @vitest-environment jsdom
@@ -21,7 +23,7 @@ vi.mock('../../services/adminApi', async (orig) => {
   };
 });
 
-import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, type AdminPageTab } from '../../components/admin/AdminPageTabs';
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, type AdminPageTab } from '../../components/admin/AdminPageTabs';
 import { ADMIN_MOVED } from '../../components/admin/qmAdminNav';
 import { QMAdminUsers } from './QMAdminUsers';
 import { QMAdminSignups } from './QMAdminSignups';
@@ -32,6 +34,11 @@ import { QMAdminRetailMap } from './QMAdminRetailMap';
 import { QMAdminStickerCodes } from './QMAdminStickerCodes';
 import { QMAdminMeps } from './QMAdminMeps';
 import { QMAdminMepIntroQueue } from './QMAdminMepIntroQueue';
+import { QMAdminBeverages } from './QMAdminBeverages';
+import { QMAdminDataSummary } from './QMAdminDataSummary';
+import { QMAdminWineProducers } from './QMAdminWineProducers';
+import { QMAdminBrands } from './QMAdminBrands';
+import { QMAdminProducerDuplicates } from './QMAdminProducerDuplicates';
 import { QMAdminDashboard } from './QMAdminDashboard';
 
 afterEach(cleanup);
@@ -47,6 +54,11 @@ const CASES: Array<[string, string, AdminPageTab[], Tabbed]> = [
   ['T2', 'Retail', RETAIL_TABS, QMAdminStickerCodes as Tabbed],
   ['T3', 'MEPs', MEP_TABS, QMAdminMeps as Tabbed],
   ['T3', 'MEPs', MEP_TABS, QMAdminMepIntroQueue as Tabbed],
+  ['T5', 'Drinks', DRINK_TABS, QMAdminBeverages as Tabbed],
+  ['T5', 'Drinks', DRINK_TABS, QMAdminDataSummary as Tabbed],
+  ['T6', 'Producers', PRODUCER_TABS, QMAdminWineProducers as Tabbed],
+  ['T6', 'Producers', PRODUCER_TABS, QMAdminBrands as Tabbed],
+  ['T6', 'Producers', PRODUCER_TABS, QMAdminProducerDuplicates as Tabbed],
 ];
 
 describe('admin pages that share a sidebar item', () => {
@@ -63,6 +75,11 @@ describe('admin pages that share a sidebar item', () => {
   it('T2 shows the store corpus card under the store list', () => {
     render(<MemoryRouter><QMAdminRetailLocations footer={<div data-testid="corpus" />} /></MemoryRouter>);
     expect(screen.getByTestId('corpus')).toBeTruthy();
+  });
+
+  it('T6 says wine and liquor on Producers', () => {
+    render(<MemoryRouter><QMAdminWineProducers /></MemoryRouter>);
+    expect(screen.getByText(/Every wine and liquor producer in our corpus/)).toBeTruthy();
   });
 
   it('T4 the Dashboard never links to an address that moved', async () => {

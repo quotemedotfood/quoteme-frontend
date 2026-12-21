@@ -10,6 +10,7 @@
 //   S6 every sidebar link and every tab is a real route, not a redirect or 404
 //   S7 every address that worked before still works: a page, or a redirect to
 //      a real page, with its query kept
+//   S9 the old Brands address opens Companies, and ?tab=duplicates Duplicates
 //   S8 the bare Matching address opens Rules, not Training Chat
 //
 // @vitest-environment jsdom
@@ -33,9 +34,9 @@ vi.mock('../services/adminApi', async (orig) => ({
 }));
 
 import { QMAdminLayout } from './QMAdminLayout';
-import { AdminMoved, MatchingMoved } from './admin/AdminMoved';
-import { ADMIN_MOVED, ADMIN_NAV, matchingMovedTo, MATCHING_TAB_MOVED, navItemActive } from './admin/qmAdminNav';
-import { USER_TABS, RETAIL_TABS, MEP_TABS, QUOTING_RULE_TABS } from './admin/AdminPageTabs';
+import { AdminMoved, BrandsMoved, MatchingMoved } from './admin/AdminMoved';
+import { ADMIN_MOVED, ADMIN_NAV, brandsMovedTo, matchingMovedTo, MATCHING_TAB_MOVED, navItemActive } from './admin/qmAdminNav';
+import { USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, QUOTING_RULE_TABS } from './admin/AdminPageTabs';
 import { router } from '../routes';
 
 afterEach(() => { cleanup(); h.user = { role: 'quoteme_admin' }; h.diagnostics.mockReset(); });
@@ -63,7 +64,7 @@ function landing(path: string) {
   const matches = matchRoutes(router.routes as RouteObject[], path) ?? [];
   const last = matches[matches.length - 1]?.route;
   const element = last?.element as { type?: unknown; props?: { to?: string } } | undefined;
-  const redirects = !!element?.props?.to || last?.Component === MatchingMoved || element?.type === AdminMoved;
+  const redirects = !!element?.props?.to || last?.Component === MatchingMoved || last?.Component === BrandsMoved || element?.type === AdminMoved;
   return { pattern: last?.path, redirects };
 }
 const isRealPage = (path: string) => {
@@ -79,9 +80,9 @@ describe('QMAdminLayout: the approved sidebar', () => {
     );
     expect(labels('home')).toEqual(['Dashboard', 'Feedback']);
     expect(labels('accounts')).toEqual(['Users', 'Distributors', 'Restaurants', 'Groups', 'Hotels', 'Retail', 'MEPs']);
-    expect(labels('corpus')).toEqual(expect.arrayContaining(['Drinks', 'Food', 'Tasting profiles', 'Kinds', 'Test a search']));
+    expect(labels('corpus')).toEqual(expect.arrayContaining(['Drinks', 'Food', 'Producers', 'Tasting profiles', 'Kinds', 'Test a search']));
     expect(labels('team')).toEqual(['Status Board']);
-    for (const gone of ['Signups', 'Unassociated', 'Chefs', 'Sticker codes', 'Matching', 'Cluster Labels', 'Command', 'Health']) {
+    for (const gone of ['Signups', 'Unassociated', 'Chefs', 'Sticker codes', 'Matching', 'Cluster Labels', 'Brands', 'Wine producers', 'Data summary', 'Command', 'Health']) {
       expect(screen.queryByRole('link', { name: gone })).toBeNull();
     }
   });
@@ -123,6 +124,9 @@ describe('QMAdminLayout: the approved sidebar', () => {
     ['/qm-admin/retail-locations/map', 'Retail'],
     ['/qm-admin/cluster-labels', 'Food'],
     ['/qm-admin/quoting/synonyms', 'Rules'],
+    ['/qm-admin/beverages/data-summary', 'Drinks'],
+    ['/qm-admin/producers/duplicates', 'Producers'],
+    ['/qm-admin/brands/b1', 'Producers'],
   ])('S4 lights one item: %s is %s', (path, label) => {
     renderAt(path);
     expect(lit()).toEqual([label]);
@@ -157,7 +161,7 @@ describe('QM admin addresses', () => {
   it('S6 every sidebar link and tab is a real page', () => {
     const targets = [
       ...ADMIN_NAV.flatMap((s) => s.items.map((i) => i.path)),
-      ...[USER_TABS, RETAIL_TABS, MEP_TABS, QUOTING_RULE_TABS].flat().map((t) => t.to),
+      ...[USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, QUOTING_RULE_TABS].flat().map((t) => t.to),
     ].filter((p) => p !== '/qm-admin');
     expect(targets.filter((p) => !isRealPage(p))).toEqual([]);
     // The control: an address nobody made is the 404.
@@ -185,6 +189,11 @@ describe('QM admin addresses', () => {
     expect(matchingMovedTo('?tab=corpus_lookup&food=ribs&store=total-bev-westminster'))
       .toBe('/qm-admin/test-a-search?food=ribs&store=total-bev-westminster');
     expect(matchingMovedTo('?tab=catalogs&brand=Acme&category=dairy')).toBe('/qm-admin/catalog-rules/catalogs?brand=Acme&category=dairy');
+  });
+
+  it('S9 sends the old Brands address to its companies, and its Duplicates link to Duplicates', () => {
+    expect(brandsMovedTo('')).toBe('/qm-admin/producers/companies');
+    expect(brandsMovedTo('?tab=duplicates')).toBe('/qm-admin/producers/duplicates');
   });
 
   it('S8 opens the old Matching address on Rules, not Training Chat', () => {

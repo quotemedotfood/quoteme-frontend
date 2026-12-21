@@ -4,12 +4,11 @@
 //
 // Still listed on their own until their merge ships, so no page is ever
 // unreachable: Gap Filler, Review matches and Bottle list photos (one Review
-// queue), Brands and Wine producers (one Producers page), Data summary (a tab
-// on Drinks), and the three pages under Catalog rules (one page).
+// queue), and the three pages under Catalog rules (one page).
 import {
   LayoutDashboard, Users, Building2, UtensilsCrossed, Landmark, Tag, ShieldCheck, Layers,
-  BrainCircuit, Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, BarChart3, Hotel, Store,
-  Handshake, MessageSquare, Camera, Carrot, Sparkles, Grape, FlaskConical, ListTree, LibraryBig,
+  BrainCircuit, Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, Hotel, Store,
+  Handshake, MessageSquare, Camera, Carrot, Sparkles, Grape, FlaskConical, ListTree,
   SlidersHorizontal, MessagesSquare, Utensils, History, Stethoscope,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -59,11 +58,9 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { icon: BrainCircuit, label: 'Gap Filler', path: '/qm-admin/knowledge-gap-filler' },
       { icon: ListChecks, label: 'Review matches', path: '/qm-admin/beverages/review-matches' },
       { icon: Camera, label: 'Bottle list photos', path: '/qm-admin/bottle-list-photos' },
-      { icon: Wine, label: 'Drinks', path: '/qm-admin/beverages/wines' },
-      { icon: BarChart3, label: 'Data summary', path: '/qm-admin/data-summary' },
+      { icon: Wine, label: 'Drinks', path: '/qm-admin/beverages/wines', also: ['/qm-admin/beverages/data-summary'] },
       { icon: Carrot, label: 'Food', path: '/qm-admin/food', also: ['/qm-admin/cluster-labels'] },
-      { icon: Tag, label: 'Brands', path: '/qm-admin/brands', badge: BrandDuplicatesNavBadge },
-      { icon: LibraryBig, label: 'Wine producers', path: '/qm-admin/wine-producers' },
+      { icon: Tag, label: 'Producers', path: '/qm-admin/producers', badge: BrandDuplicatesNavBadge, also: ['/qm-admin/brands'] },
       { icon: Sparkles, label: 'Tasting profiles', path: '/qm-admin/tasting-profiles' },
       { icon: Grape, label: 'Kinds', path: '/qm-admin/kinds' },
       { icon: FlaskConical, label: 'Test a search', path: '/qm-admin/test-a-search' },
@@ -119,6 +116,8 @@ export const ADMIN_MOVED: Record<string, string> = {
   'mep-intros': '/qm-admin/meps/intros',
   'product-pipeline': '/qm-admin/status-board',
   health: '/qm-admin',
+  'wine-producers': '/qm-admin/producers',
+  'data-summary': '/qm-admin/beverages/data-summary',
   // Retired (Moose 2026-12-21).
   'conference-command': '/qm-admin',
   'sentry-test': '/qm-admin',
@@ -149,6 +148,15 @@ export function matchingMovedTo(search: string): string {
   params.delete('tab');
   const known = Object.prototype.hasOwnProperty.call(MATCHING_TAB_MOVED, tab);
   const to = known ? MATCHING_TAB_MOVED[tab] : MATCHING_TAB_MOVED.rules;
+  const rest = params.toString();
+  return rest ? `${to}?${rest}` : to;
+}
+
+// The old Brands address: its Duplicates tab, or the companies it listed.
+export function brandsMovedTo(search: string): string {
+  const params = new URLSearchParams(search);
+  const to = params.get('tab') === 'duplicates' ? '/qm-admin/producers/duplicates' : '/qm-admin/producers/companies';
+  params.delete('tab');
   const rest = params.toString();
   return rest ? `${to}?${rest}` : to;
 }
