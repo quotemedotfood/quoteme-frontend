@@ -53,10 +53,11 @@ import {
   QuotingDiagnosePage, CatalogsPage, WordListsPage, FoodPage, TastingProfilesPage, KindsPage, TestASearchPage,
 } from "./pages/admin/QMAdminMatchingEngine";
 import { StoreCorpusCard } from "./pages/admin/_storeCorpusCard";
-import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS } from "./components/admin/AdminPageTabs";
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS } from "./components/admin/AdminPageTabs";
 import { AdminMoved, BrandsMoved, MatchingMoved } from "./components/admin/AdminMoved";
 import { ADMIN_MOVED } from "./components/admin/qmAdminNav";
 import { QMAdminBrandRules } from "./pages/admin/QMAdminBrandRules";
+import { QMAdminDistributorExclusions } from "./pages/admin/QMAdminDistributorExclusions";
 import { QMAdminClusterLabels } from "./pages/admin/QMAdminClusterLabels";
 import { QMAdminKnowledgeGapFiller } from "./pages/admin/QMAdminKnowledgeGapFiller";
 import { QMAdminGapFillerNeedsPick } from "./pages/admin/QMAdminGapFillerNeedsPick";
@@ -182,6 +183,7 @@ function RepQuoteIdRedirect() {
 const userTabs = <AdminPageTabs tabs={USER_TABS} label="Users" />;
 const retailTabs = <AdminPageTabs tabs={RETAIL_TABS} label="Retail" />;
 const mepTabs = <AdminPageTabs tabs={MEP_TABS} label="MEPs" />;
+const catalogRuleTabs = <AdminPageTabs tabs={CATALOG_RULE_TABS} label="Catalog rules" />;
 const drinkTabs = <AdminPageTabs tabs={DRINK_TABS} label="Drinks" />;
 const producerTabs = <AdminPageTabs tabs={PRODUCER_TABS} label="Producers" />;
 
@@ -427,7 +429,8 @@ export const router = createBrowserRouter([
           { path: "producers/duplicates", element: <QMAdminProducerDuplicates tabs={producerTabs} /> },
           { path: "brands", Component: BrandsMoved },
           { path: "brands/:id", Component: QMAdminBrandDetail },
-          { path: "brand-rules", Component: QMAdminBrandRules },
+          { path: "catalog-rules", element: <QMAdminBrandRules tabs={catalogRuleTabs} /> },
+          { path: "catalog-rules/distributor-exclusions", element: <QMAdminDistributorExclusions tabs={catalogRuleTabs} /> },
           { path: "cluster-labels", Component: QMAdminClusterLabels },
           { path: "knowledge-gaps", element: <Navigate to="/qm-admin/knowledge-gap-filler" replace /> },
           { path: "knowledge-gap-filler", Component: QMAdminKnowledgeGapFiller },
