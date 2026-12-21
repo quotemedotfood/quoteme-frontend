@@ -34,7 +34,7 @@ vi.mock('../services/adminApi', async (orig) => ({
 
 import { QMAdminLayout } from './QMAdminLayout';
 import { AdminMoved, MatchingMoved } from './admin/AdminMoved';
-import { ADMIN_MOVED, ADMIN_NAV, matchingMovedTo, MATCHING_TAB_MOVED } from './admin/qmAdminNav';
+import { ADMIN_MOVED, ADMIN_NAV, matchingMovedTo, MATCHING_TAB_MOVED, navItemActive } from './admin/qmAdminNav';
 import { USER_TABS, RETAIL_TABS, MEP_TABS, QUOTING_RULE_TABS } from './admin/AdminPageTabs';
 import { router } from '../routes';
 
@@ -126,6 +126,12 @@ describe('QMAdminLayout: the approved sidebar', () => {
   ])('S4 lights one item: %s is %s', (path, label) => {
     renderAt(path);
     expect(lit()).toEqual([label]);
+  });
+
+  it('S4 does not light an item for a longer name that starts the same', () => {
+    expect(navItemActive({ path: '/qm-admin/food' }, '/qm-admin/food/')).toBe(true);
+    expect(navItemActive({ path: '/qm-admin/food' }, '/qm-admin/food/f1')).toBe(true);
+    expect(navItemActive({ path: '/qm-admin/food' }, '/qm-admin/food-safety')).toBe(false);
   });
 
   it('S5 sends anyone but a QM admin to /auth', () => {
