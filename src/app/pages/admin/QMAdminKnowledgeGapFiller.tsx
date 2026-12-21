@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { AgentDraftsSection } from './_agentDraftsSection';
 import { createPortal } from 'react-dom';
@@ -1635,7 +1636,7 @@ function HistorySection({ onRefreshPending }: HistorySectionProps) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-export function QMAdminKnowledgeGapFiller() {
+export function QMAdminKnowledgeGapFiller({ tabs }: { tabs?: ReactNode } = {}) {
   const [allSubmissions, setAllSubmissions] = useState<KnowledgeGapSubmission[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -2121,10 +2122,10 @@ export function QMAdminKnowledgeGapFiller() {
             className="text-2xl font-bold text-[#2A2A2A] mb-1"
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
-            Knowledge Gap Filler
+            Review queue
           </h1>
           <p className="text-sm text-[#4F4F4F]">
-            Two-queue review: tail variants get appended to existing corpus clusters; new concepts create new HEAD entries.
+            Foods we do not know yet. Tail variants get appended to existing corpus clusters; new concepts create new HEAD entries.
           </p>
         </div>
         <label className="flex items-center gap-2 text-xs text-[#4F4F4F] cursor-pointer mt-1">
@@ -2137,6 +2138,8 @@ export function QMAdminKnowledgeGapFiller() {
           Show archived
         </label>
       </div>
+
+      {tabs}
 
       <AgentDraftsSection />
 

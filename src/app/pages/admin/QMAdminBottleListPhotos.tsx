@@ -2,12 +2,13 @@
 // restaurant's waiting diner photos of a bottle list, newest first, from
 // GET /api/v1/admin/bottle_list_photos. Each set has the same Use as wine
 // list and Discard as the restaurant page block (BottleListPhotoCard).
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { getBottleListPhotoQueue, type DinerBottlePhotoRow } from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 import { BottleListPhotoCard } from './_dinerBottlePhotos';
 
-export function QMAdminBottleListPhotos() {
+export function QMAdminBottleListPhotos({ tabs }: { tabs?: ReactNode } = {}) {
   const [rows, setRows] = useState<DinerBottlePhotoRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,9 +28,12 @@ export function QMAdminBottleListPhotos() {
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-2" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Bottle list photos
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
+        Review queue
       </h1>
+
+      {tabs}
+
       <p className="text-sm text-gray-500 mb-6">
         Diners sent these from the PairMe app. Nothing is read or paired until you use them.
       </p>

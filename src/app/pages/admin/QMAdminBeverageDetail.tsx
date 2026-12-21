@@ -312,7 +312,7 @@ export function QMAdminBeverageDetail() {
                 </li>
               ))}
             </ul>
-            <Link to="/qm-admin/beverages/review-matches" className="inline-block mt-3 text-sm text-[#7FAEC2] hover:underline">
+            <Link to="/qm-admin/review-queue/wine-and-liquor" className="inline-block mt-3 text-sm text-[#7FAEC2] hover:underline">
               Open Review matches
             </Link>
           </div>

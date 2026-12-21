@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useCallback, Fragment } from 'react';
 import { Link } from 'react-router';
 import { Check, Shuffle, X, Search } from 'lucide-react';
@@ -80,7 +81,7 @@ export function sourceSummary(s: WineMatchSubmission): { line: string; detail: s
   };
 }
 
-export function QMAdminWineMatches() {
+export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
   const [status, setStatus] = useState<WineMatchStatus>('pending');
   const [rows, setRows] = useState<WineMatchSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -165,9 +166,12 @@ export function QMAdminWineMatches() {
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-2" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Review matches
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
+        Review queue
       </h1>
+
+      {tabs}
+
       <p className="text-sm text-gray-500 mb-6">
         Links between a list row or catalog product and a beverage that were flagged when they were made.
         Approve keeps the link, Relink moves the row to another beverage, Reject unlinks it.

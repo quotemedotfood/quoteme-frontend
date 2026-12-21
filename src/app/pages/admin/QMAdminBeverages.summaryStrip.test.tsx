@@ -52,7 +52,7 @@ async function renderPage() {
     <MemoryRouter initialEntries={['/qm-admin/beverages/wines']}>
       <Routes>
         <Route path="/qm-admin/beverages/wines" element={<QMAdminBeverages />} />
-        <Route path="/qm-admin/beverages/review-matches" element={<div data-testid="review-matches-page" />} />
+        <Route path="/qm-admin/review-queue/wine-and-liquor" element={<div data-testid="review-matches-page" />} />
       </Routes>
     </MemoryRouter>,
   );
