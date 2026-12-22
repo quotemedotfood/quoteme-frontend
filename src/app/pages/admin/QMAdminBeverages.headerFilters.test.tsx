@@ -35,9 +35,9 @@ import { QMAdminBeverages } from './QMAdminBeverages';
 
 afterEach(() => { cleanup(); getAdminBeverages.mockClear(); });
 
-async function renderPage() {
+async function renderPage(at = '/qm-admin/beverages/wines') {
   render(
-    <MemoryRouter initialEntries={['/qm-admin/beverages/wines']}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/qm-admin/beverages/wines" element={<QMAdminBeverages />} />
         <Route path="/qm-admin/beverages/wines/:id" element={<div data-testid="detail-page" />} />
@@ -51,6 +51,14 @@ async function renderPage() {
 const lastQuery = () => getAdminBeverages.mock.lastCall![0] as Record<string, unknown>;
 
 describe('QMAdminBeverages: filters on the column headers', () => {
+  it('opens with the producer in the address already in the filter box, and asks for it first', async () => {
+    await renderPage('/qm-admin/beverages/wines?producer=14%20hands');
+    expect((screen.getByTestId('filter-producer') as HTMLInputElement).value).toBe('14 hands');
+    expect((getAdminBeverages.mock.calls[0][0] as Record<string, unknown>).brand_q).toBe('14 hands');
+    fireEvent.click(screen.getByTestId('beverages-clear-filters'));
+    await waitFor(() => expect(lastQuery().brand_q).toBeUndefined());
+  });
+
   it('puts every filter control in the table header', async () => {
     await renderPage();
     const filterRow = screen.getByTestId('beverages-filter-row');

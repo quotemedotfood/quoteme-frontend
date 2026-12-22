@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, X } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -79,13 +79,17 @@ function wholeNumber(value: string): number | undefined {
 
 export function QMAdminBeverages({ tabs }: { tabs?: ReactNode } = {}) {
   const navigate = useNavigate();
+  // ?producer=14%20hands opens the page with the Producer filter filled, so a
+  // Duplicates tile can link here and the address can be shared (Moose 12-22).
+  const [params] = useSearchParams();
+  const linkedProducer = params.get('producer') ?? '';
   const [rows, setRows] = useState<AdminBeverageRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [filters, setFilters] = useState<BeverageFilters>(EMPTY_FILTERS);
-  const [debouncedFilters, setDebouncedFilters] = useState<BeverageFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<BeverageFilters>({ ...EMPTY_FILTERS, producer: linkedProducer });
+  const [debouncedFilters, setDebouncedFilters] = useState<BeverageFilters>({ ...EMPTY_FILTERS, producer: linkedProducer });
   const [sortField, setSortField] = useState<AdminBeverageSort>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [page, setPage] = useState(1);
