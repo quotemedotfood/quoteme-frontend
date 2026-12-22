@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router';
-import { ArrowLeft, Store, Truck, Camera } from 'lucide-react';
+import { ArrowLeft, Store, Truck, Camera, ShoppingBag } from 'lucide-react';
 import { getAdminBeverage, type AdminBeverageShow } from '../../services/adminApi';
 import {
   Table,
@@ -11,6 +11,7 @@ import {
   TableCell,
 } from '../../components/ui/table';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
+import { CarriedStores } from './_carriedStores';
 import { NeedsReviewBadge, colorLabel, kindLabel } from './_beverageLabels';
 
 // ONE BEVERAGE (Moose, 2026-10-27). Reader of QuoteMe
@@ -62,6 +63,42 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 const dash = <span className="text-gray-300">-</span>;
 
+/** The Review queue, on this one drink's items. */
+const reviewLink = (id: string) => `/qm-admin/review-queue/wine-and-liquor?drink=${encodeURIComponent(id)}`;
+
+const BY: Record<string, string> = { diner: 'on a phone', staff: 'on the staff tablet' };
+
+// The newest saved pairings (QuoteMe Pairme::LastPaired). It never says who.
+function LastPaired({ rows }: { rows: AdminBeverageShow['last_paired'] }) {
+  return (
+    <section className="mb-8" data-testid="last-paired">
+      <h2 className="text-lg font-semibold text-[#2A2A2A] mb-1" style={{ fontFamily: "'Playfair Display', serif" }}>Last paired</h2>
+      <p className="text-xs text-gray-500 mb-3">Saved pairings only. One that was shown and not saved is not counted.</p>
+      {!rows ? (
+        <p className="text-sm text-gray-500 py-2">Not available yet.</p>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-gray-500 py-2">No saved pairing yet.</p>
+      ) : (
+        <ul className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
+          {rows.map((r, i) => (
+            <li key={`${r.at}-${i}`} className="px-4 py-2 text-sm text-gray-600">
+              <span className="text-[#2A2A2A] font-medium">{formatDate(r.at)}</span>
+              {r.dishes.length > 0 && ` with ${r.dishes.join(', ')}`}
+              {r.place && (
+                <>
+                  {' at '}
+                  <Link to={`/qm-admin/${r.place.kind === 'store' ? 'retail-locations' : 'restaurants'}/${r.place.id}`} className="text-[#2A2A2A] hover:text-[#7FAEC2] hover:underline">{r.place.name}</Link>
+                </>
+              )}
+              {BY[r.by] && `, ${BY[r.by]}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function QMAdminBeverageDetail() {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<AdminBeverageShow | null>(null);
@@ -110,7 +147,11 @@ export function QMAdminBeverageDetail() {
           <h1 className="text-2xl font-bold text-[#2A2A2A]" style={{ fontFamily: "'Playfair Display', serif" }}>
             {b.name}
           </h1>
-          {b.needs_review && <NeedsReviewBadge />}
+          {b.needs_review && (
+            <Link to={reviewLink(b.id)} title="Open this drink in the Review queue" className="hover:opacity-80">
+              <NeedsReviewBadge />
+            </Link>
+          )}
         </div>
         <div className="flex items-center gap-2 mt-1 flex-wrap text-sm text-gray-500">
           {b.brand ? (
@@ -131,7 +172,7 @@ export function QMAdminBeverageDetail() {
       {/* Identity */}
       <section className="bg-white border border-gray-200 rounded-xl p-5 mb-8">
         <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Fact label="Producer">{b.brand?.name || dash}</Fact>
+          <Fact label="Producer">{b.brand ? <Link to={`/qm-admin/brands/${b.brand.id}`} className="text-[#7FAEC2] hover:underline">{b.brand.name}</Link> : dash}</Fact>
           <Fact label="Kind">{kindLabel(b.kind)}</Fact>
           <Fact label="Colour">{b.color ? colorLabel(b.color) : dash}</Fact>
           <Fact label="Style">{b.style || dash}</Fact>
@@ -163,7 +204,16 @@ export function QMAdminBeverageDetail() {
       </section>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3" data-testid="stores-card">
+          <div className="w-9 h-9 rounded-lg bg-[#7FAEC2]/10 flex items-center justify-center">
+            <ShoppingBag size={18} className="text-[#7FAEC2]" />
+          </div>
+          <div>
+            <div className="text-xl font-bold text-[#2A2A2A]">{data.stores ? data.stores.length : '-'}</div>
+            <div className="text-xs text-gray-500">Stores carrying it</div>
+          </div>
+        </div>
         <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[#7FAEC2]/10 flex items-center justify-center">
             <Store size={18} className="text-[#7FAEC2]" />
@@ -192,6 +242,10 @@ export function QMAdminBeverageDetail() {
           </div>
         </div>
       </div>
+
+      <CarriedStores stores={data.stores} none="No retail store carries it yet." />
+
+      <LastPaired rows={data.last_paired} />
 
       {/* Restaurants */}
       <section className="mb-8">
@@ -312,8 +366,8 @@ export function QMAdminBeverageDetail() {
                 </li>
               ))}
             </ul>
-            <Link to="/qm-admin/review-queue/wine-and-liquor" className="inline-block mt-3 text-sm text-[#7FAEC2] hover:underline">
-              Open Review matches
+            <Link to={reviewLink(b.id)} className="inline-block mt-3 text-sm text-[#7FAEC2] hover:underline">
+              Open in the Review queue
             </Link>
           </div>
         </section>

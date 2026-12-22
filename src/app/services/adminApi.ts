@@ -283,9 +283,41 @@ export interface AdminBrand {
   created_at: string;
 }
 
+/** A retail store with a drink on its shelf (writer: none, it reads; QuoteMe
+ *  Pairme::CarriedAt, by beverage id; readers: the producer and drink pages).
+ *  `drinks` is how many different drinks, whatever the number of sizes. */
+export interface AdminCarriedStore {
+  id: string;
+  slug: string | null;
+  name: string;
+  city: string | null;
+  state: string | null;
+  status: string;
+  drinks: number;
+  items: Array<{
+    product_id: string;
+    beverage_id: string;
+    name: string;
+    size: string | null;
+    out: boolean;
+    shown_price_cents: number | null;
+    sale?: { shown_price_cents: number; label: string | null };
+  }>;
+}
+
 export interface AdminBrandDetail {
   id: string;
   name: string;
+  // From QuoteMe #1427; absent until it is deployed.
+  kind?: string;
+  aliases?: string[];
+  country?: string | null;
+  region?: string | null;
+  everywhere?: boolean;
+  wines?: number;
+  merged_into?: { id: string; name: string } | null;
+  stores?: AdminCarriedStore[];
+  store_pages?: Array<{ id: string; name: string }>;
   status: string;
   website: string | null;
   logo_url: string | null;
@@ -381,7 +413,8 @@ export async function inviteAdminUser(data: {
   email: string;
   role: string;
   distributor_id?: string;
-}): Promise<ApiResponse<AdminUser>> {
+  brand_id?: string;
+}): Promise<ApiResponse<AdminUser & { warning?: string }>> {
   return fetchWithAuth('/api/v1/admin/users', {
     method: 'POST',
     body: JSON.stringify(data),
@@ -3897,6 +3930,8 @@ export interface AdminBeverageRow {
   needs_review: boolean;
   restaurant_count: number;
   distributor_count: number;
+  /** Retail stores with it on the shelf; absent before QuoteMe #1427. */
+  store_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -4022,7 +4057,17 @@ export interface AdminBeverageDistributor {
   }>;
 }
 
+/** One saved pairing. A bottle only shown, never saved, is not recorded. */
+export interface AdminLastPaired {
+  at: string;
+  by: 'diner' | 'staff' | string;
+  place: { id: string; name: string; kind: 'store' | 'restaurant' } | null;
+  dishes: string[];
+}
+
 export interface AdminBeverageShow {
+  stores?: AdminCarriedStore[];
+  last_paired?: AdminLastPaired[];
   beverage: AdminBeverageDetail;
   restaurants: AdminBeverageRestaurant[];
   diner_photo_row_count: number;
@@ -4246,11 +4291,14 @@ export async function getWineMatchSubmissions(query: {
   status?: WineMatchStatus;
   page: number;
   per_page: number;
+  /** One drink's items only. */
+  beverage_id?: string;
 }): Promise<ApiResponse<WineMatchSubmissionsPage>> {
   const params = new URLSearchParams({
     status: query.status || 'pending',
     page: String(query.page),
     per_page: String(query.per_page),
+    ...(query.beverage_id ? { beverage_id: query.beverage_id } : {}),
   });
   return fetchWithAuth(`/api/v1/admin/wine_match_submissions?${params.toString()}`);
 }
@@ -4907,12 +4955,15 @@ export interface AdminWineProducersPage {
   per_page: number;
 }
 
-export async function getAdminWineProducers(opts: { q?: string; everywhere?: 'all' | 'yes' | 'no'; page?: number } = {}): Promise<ApiResponse<AdminWineProducersPage>> {
+export type AdminWineProducerSort = 'name' | 'wines';
+
+export async function getAdminWineProducers(opts: { q?: string; everywhere?: 'all' | 'yes' | 'no'; page?: number; sort?: AdminWineProducerSort; dir?: 'asc' | 'desc' } = {}): Promise<ApiResponse<AdminWineProducersPage>> {
   const p = new URLSearchParams();
   if (opts.q?.trim()) p.set('q', opts.q.trim());
   if (opts.everywhere === 'yes') p.set('everywhere', '1');
   if (opts.everywhere === 'no') p.set('everywhere', '0');
   if (opts.page && opts.page > 1) p.set('page', String(opts.page));
+  if (opts.sort) { p.set('sort', opts.sort); p.set('dir', opts.dir ?? 'asc'); }
   const qs = p.toString();
   return fetchWithAuth(`/api/v1/admin/wine_producers${qs ? `?${qs}` : ''}`);
 }

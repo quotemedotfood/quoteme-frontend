@@ -44,7 +44,6 @@ import { QMAdminRestaurantLoads } from "./pages/admin/QMAdminRestaurantLoads";
 import { QMAdminRestaurantLoadDetail } from "./pages/admin/QMAdminRestaurantLoadDetail";
 import { QMAdminUsers } from "./pages/admin/QMAdminUsers";
 import { QMAdminUserDetailPage } from "./pages/admin/QMAdminUserDetail";
-import { QMAdminBrands } from "./pages/admin/QMAdminBrands";
 import { QMAdminWineProducers } from "./pages/admin/QMAdminWineProducers";
 import { QMAdminProducerDuplicates } from "./pages/admin/QMAdminProducerDuplicates";
 import { QMAdminBrandDetail } from "./pages/admin/QMAdminBrandDetail";
@@ -431,7 +430,6 @@ export const router = createBrowserRouter([
           { path: "matching-engine", Component: MatchingMoved },
           ...Object.entries(ADMIN_MOVED).map(([path, to]) => ({ path, element: <AdminMoved to={to} /> })),
           { path: "producers", element: <QMAdminWineProducers tabs={producerTabs} /> },
-          { path: "producers/companies", element: <QMAdminBrands tabs={producerTabs} /> },
           { path: "producers/duplicates", element: <QMAdminProducerDuplicates tabs={producerTabs} /> },
           { path: "brands", Component: BrandsMoved },
           { path: "brands/:id", Component: QMAdminBrandDetail },

@@ -194,6 +194,7 @@ describe('BrandDuplicatesTab', () => {
   it('D8 opens Drinks on the shortest name in the group', async () => {
     start(hands);
     await open();
+    expect(within(tiles()[0]).getByRole('link', { name: '14 Hands Winery' }).getAttribute('href')).toBe('/qm-admin/brands/h1');
     expect(within(tiles()[0]).getByRole('link', { name: 'See these wines in Drinks' }).getAttribute('href')).toBe('/qm-admin/beverages/wines?producer=14%20Hands');
   });
 
