@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, UserPlus, FileText, UserX } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAdminStats, AdminStats } from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 import { ActiveUsersCard } from './_activeUsersCard';
 import { HealthCard } from './_healthCard';
+import { StoreMapCard } from './_storeMapCard';
+import { TodayNumbersCard } from './_todayNumbersCard';
 
 export function QMAdminDashboard() {
   const { user } = useAuth();
@@ -23,39 +25,6 @@ export function QMAdminDashboard() {
     load();
   }, []);
 
-  const cards = stats
-    ? [
-        {
-          label: 'Unassigned Quotes',
-          value: stats.pending_quotes,
-          icon: FileText,
-          path: '/qm-admin/users/new',
-          color: '#7FAEC2',
-        },
-        {
-          label: 'Flagged Reps',
-          value: stats.flagged_users,
-          icon: AlertTriangle,
-          path: '/qm-admin/users/new?flagged=true',
-          color: '#E5A84B',
-        },
-        {
-          label: 'New Signups (7d)',
-          value: stats.new_signups_week,
-          icon: UserPlus,
-          path: '/qm-admin/users/new',
-          color: '#7FAEC2',
-        },
-        {
-          label: 'Unassociated Reps',
-          value: stats.unassociated_reps,
-          icon: UserX,
-          path: '/qm-admin/users/no-distributor',
-          color: '#E07A5F',
-        },
-      ]
-    : [];
-
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
       <h1
@@ -68,40 +37,29 @@ export function QMAdminDashboard() {
         QuoteMe Admin Dashboard
       </p>
 
-      {loading && <p className="text-sm text-gray-400">Loading stats...</p>}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      <div className="grid gap-4 lg:grid-cols-2 items-stretch">
+        <TodayNumbersCard />
+        <ActiveUsersCard />
+      </div>
 
-      {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {cards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Link
-                key={card.label}
-                to={card.path}
-                className="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center gap-3 mb-3">
-                  <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center"
-                    style={{ backgroundColor: `${card.color}15` }}
-                  >
-                    <Icon size={18} style={{ color: card.color }} />
-                  </div>
-                  <span className="text-xs text-[#4F4F4F] font-medium" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                    {card.label}
-                  </span>
-                </div>
-                <div className="text-3xl font-bold text-[#2A2A2A]" style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                  {card.value}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      {/* The distributor counts (unassigned quotes, flagged reps, and reps with
+          no distributor) came off with the approved sheet, Moose 2026-12-21.
+          Those people are on the Users tabs. */}
+      <Link
+        to="/qm-admin/users/new"
+        className="mt-4 flex items-center gap-3 bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow"
+        style={{ fontFamily: "'DM Sans', sans-serif" }}
+      >
+        <UserPlus size={18} className="text-[#3D7D99]" />
+        <span className="text-sm font-bold text-[#2A2A2A]">New signups, last 7 days</span>
+        <span className="ml-auto text-sm">
+          {loading ? <span className="text-gray-400">Loading...</span>
+            : stats ? <span className="text-2xl font-bold text-[#2A2A2A]">{stats.new_signups_week}</span>
+              : <span className="text-red-500">{error}</span>}
+        </span>
+      </Link>
 
-      <ActiveUsersCard />
+      <StoreMapCard />
 
       <HealthCard />
     </div>

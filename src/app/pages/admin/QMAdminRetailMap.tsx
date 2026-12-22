@@ -48,7 +48,9 @@ function options(rows: AdminRetailMapRow[], key: (typeof FILTER_KEYS)[number]): 
   return [...new Set(rows.map((r) => r[key]).filter((v): v is string => !!v))].sort();
 }
 
-function StoresMap({ rows }: { rows: AdminRetailMapRow[] }) {
+// small: the Dashboard's card. Shorter, and the page scrolls past it (the
+// wheel does not zoom it).
+export function StoresMap({ rows, small = false }: { rows: AdminRetailMapRow[]; small?: boolean }) {
   const navigate = useNavigate();
   const el = useRef<HTMLDivElement | null>(null);
   const map = useRef<L.Map | null>(null);
@@ -59,7 +61,7 @@ function StoresMap({ rows }: { rows: AdminRetailMapRow[] }) {
   useEffect(() => {
     if (!el.current) return;
     try {
-      const m = L.map(el.current, { center: CENTER, zoom: 7 });
+      const m = L.map(el.current, { center: CENTER, zoom: small ? 6 : 7, scrollWheelZoom: !small });
       L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(m);
       pins.current = L.layerGroup().addTo(m);
       map.current = m;
@@ -72,7 +74,7 @@ function StoresMap({ rows }: { rows: AdminRetailMapRow[] }) {
       map.current = null;
       pins.current = null;
     };
-  }, []);
+  }, [small]);
 
   useEffect(() => {
     if (!ready || !pins.current) return;
@@ -90,11 +92,12 @@ function StoresMap({ rows }: { rows: AdminRetailMapRow[] }) {
   if (mapError) {
     return (
       <p className="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-4 py-6" data-testid="map-unavailable">
-        The map did not load ({mapError}). Every store is still in the list below.
+        The map did not load ({mapError}). Every store is still in {small ? 'Retail' : 'the list below'}.
       </p>
     );
   }
-  return <div ref={el} className="w-full h-[480px] rounded-lg border border-gray-200" data-testid="stores-map" />;
+  // isolate: Leaflet's own layers stay under the page's menus.
+  return <div ref={el} className={`w-full isolate rounded-lg border border-gray-200 ${small ? 'h-[260px]' : 'h-[480px]'}`} data-testid="stores-map" />;
 }
 
 export function QMAdminRetailMap({ tabs }: { tabs?: ReactNode } = {}) {

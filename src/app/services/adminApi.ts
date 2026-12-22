@@ -346,6 +346,29 @@ export async function getAdminActiveUsers(): Promise<ApiResponse<AdminActiveUser
   return fetchWithAuth('/api/v1/admin/active_users');
 }
 
+/** One period of the dashboard's numbers. Times, not people. */
+export interface AdminNumbers {
+  pairings: number;
+  pairings_at_stores: number;
+  pairings_at_restaurants: number;
+  scans: number;
+  misses: number;
+}
+
+/** Pairings, scans, and misses, today and the last 7 days (QuoteMe Pairme::TodayNumbers). Counts only. */
+export interface AdminTodayNumbers {
+  today: string;
+  week_from: string;
+  time_zone: string;
+  daily: AdminNumbers;
+  weekly: AdminNumbers;
+  team_ids_listed: number;
+}
+
+export async function getAdminTodayNumbers(): Promise<ApiResponse<AdminTodayNumbers>> {
+  return fetchWithAuth('/api/v1/admin/today_numbers');
+}
+
 // ============= ADMIN USERS =============
 
 export async function getAdminUsers(params?: {
