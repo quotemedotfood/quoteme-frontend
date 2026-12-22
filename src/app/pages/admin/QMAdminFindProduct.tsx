@@ -20,7 +20,7 @@ const MAX_LENGTH = 80; // Pairme::ProductFind reads this many characters
 const money = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function Places<Item extends { id: string; name: string }, Place extends ProductFindPlace<Item>>({
+function Places<Place extends ProductFindPlace<{ id: string; name: string }>>({
   title, none, places, placeKey, head, detail,
 }: {
   title: string;
@@ -28,7 +28,7 @@ function Places<Item extends { id: string; name: string }, Place extends Product
   places: Place[];
   placeKey: (place: Place) => string;
   head: (place: Place) => ReactNode;
-  detail: (item: Item) => string;
+  detail: (item: Place['items'][number]) => string;
 }) {
   return (
     <section aria-label={title} className="border border-gray-200 rounded-lg bg-white min-w-0">
