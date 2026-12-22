@@ -46,14 +46,15 @@ import { QMAdminUsers } from "./pages/admin/QMAdminUsers";
 import { QMAdminUserDetailPage } from "./pages/admin/QMAdminUserDetail";
 import { QMAdminBrands } from "./pages/admin/QMAdminBrands";
 import { QMAdminWineProducers } from "./pages/admin/QMAdminWineProducers";
+import { QMAdminProducerDuplicates } from "./pages/admin/QMAdminProducerDuplicates";
 import { QMAdminBrandDetail } from "./pages/admin/QMAdminBrandDetail";
 import {
   QuotingRulesPage, QuotingSynonymsPage, QuotingTrainingPage, QuotingConceptsPage, QuotingChangeLogPage,
   QuotingDiagnosePage, CatalogsPage, WordListsPage, FoodPage, TastingProfilesPage, KindsPage, TestASearchPage,
 } from "./pages/admin/QMAdminMatchingEngine";
 import { StoreCorpusCard } from "./pages/admin/_storeCorpusCard";
-import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS } from "./components/admin/AdminPageTabs";
-import { AdminMoved, MatchingMoved } from "./components/admin/AdminMoved";
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS } from "./components/admin/AdminPageTabs";
+import { AdminMoved, BrandsMoved, MatchingMoved } from "./components/admin/AdminMoved";
 import { ADMIN_MOVED } from "./components/admin/qmAdminNav";
 import { QMAdminBrandRules } from "./pages/admin/QMAdminBrandRules";
 import { QMAdminClusterLabels } from "./pages/admin/QMAdminClusterLabels";
@@ -181,6 +182,8 @@ function RepQuoteIdRedirect() {
 const userTabs = <AdminPageTabs tabs={USER_TABS} label="Users" />;
 const retailTabs = <AdminPageTabs tabs={RETAIL_TABS} label="Retail" />;
 const mepTabs = <AdminPageTabs tabs={MEP_TABS} label="MEPs" />;
+const drinkTabs = <AdminPageTabs tabs={DRINK_TABS} label="Drinks" />;
+const producerTabs = <AdminPageTabs tabs={PRODUCER_TABS} label="Producers" />;
 
 export const router = createBrowserRouter([
   {
@@ -419,8 +422,10 @@ export const router = createBrowserRouter([
           // Every old address goes to its new home, query kept.
           { path: "matching-engine", Component: MatchingMoved },
           ...Object.entries(ADMIN_MOVED).map(([path, to]) => ({ path, element: <AdminMoved to={to} /> })),
-          { path: "brands", Component: QMAdminBrands },
-          { path: "wine-producers", Component: QMAdminWineProducers },
+          { path: "producers", element: <QMAdminWineProducers tabs={producerTabs} /> },
+          { path: "producers/companies", element: <QMAdminBrands tabs={producerTabs} /> },
+          { path: "producers/duplicates", element: <QMAdminProducerDuplicates tabs={producerTabs} /> },
+          { path: "brands", Component: BrandsMoved },
           { path: "brands/:id", Component: QMAdminBrandDetail },
           { path: "brand-rules", Component: QMAdminBrandRules },
           { path: "cluster-labels", Component: QMAdminClusterLabels },
@@ -432,11 +437,11 @@ export const router = createBrowserRouter([
           // Beverages section (Moose, 2026-10-27): the beverage corpus and its
           // wine match review queue. QM admins only, like every route here.
           { path: "beverages", element: <Navigate to="/qm-admin/beverages/wines" replace /> },
-          { path: "beverages/wines", Component: QMAdminBeverages },
+          { path: "beverages/wines", element: <QMAdminBeverages tabs={drinkTabs} /> },
           { path: "beverages/wines/:id", Component: QMAdminBeverageDetail },
           { path: "beverages/review-matches", Component: QMAdminWineMatches },
           // Data summary (Moose, 2026-10-30): market counts, wines + coverage.
-          { path: "data-summary", Component: QMAdminDataSummary },
+          { path: "beverages/data-summary", element: <QMAdminDataSummary tabs={drinkTabs} /> },
           // P0 route/shell guard item 2: catch-all so a bad /qm-admin/* URL
           // renders a 404 INSIDE the admin shell instead of bubbling to the
           // root errorElement (whose recovery used to hard-route to

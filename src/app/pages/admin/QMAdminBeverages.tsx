@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, X } from 'lucide-react';
@@ -76,7 +77,7 @@ function wholeNumber(value: string): number | undefined {
   return Number.isInteger(n) && n >= 0 ? n : undefined;
 }
 
-export function QMAdminBeverages() {
+export function QMAdminBeverages({ tabs }: { tabs?: ReactNode } = {}) {
   const navigate = useNavigate();
   const [rows, setRows] = useState<AdminBeverageRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -204,6 +205,8 @@ export function QMAdminBeverages() {
       <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
         Drinks
       </h1>
+
+      {tabs}
 
       <BeveragesSummaryStrip onFilter={applySummaryFilter} />
 

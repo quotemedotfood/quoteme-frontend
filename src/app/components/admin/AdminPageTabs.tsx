@@ -1,5 +1,5 @@
 // The tab row under an admin page's title, for pages that share one sidebar
-// item (Users, Retail, MEPs, quoting Rules). Each tab is its own address, so
+// item (Users, Retail, MEPs, Drinks, Producers, quoting Rules). Each tab is its own address, so
 // a tab can be linked, reloaded and reached with Back.
 import { NavLink } from 'react-router';
 
@@ -21,6 +21,19 @@ export const RETAIL_TABS: AdminPageTab[] = [
 export const MEP_TABS: AdminPageTab[] = [
   { label: 'MEPs', to: '/qm-admin/meps' },
   { label: 'Intros', to: '/qm-admin/meps/intros' },
+];
+
+export const DRINK_TABS: AdminPageTab[] = [
+  { label: 'Drinks', to: '/qm-admin/beverages/wines' },
+  { label: 'Data summary', to: '/qm-admin/beverages/data-summary' },
+];
+
+// Producers are the makers of our wines and liquors; Companies are the brands
+// that log in. Both are rows of brands, by kind.
+export const PRODUCER_TABS: AdminPageTab[] = [
+  { label: 'Producers', to: '/qm-admin/producers' },
+  { label: 'Companies', to: '/qm-admin/producers/companies' },
+  { label: 'Duplicates', to: '/qm-admin/producers/duplicates' },
 ];
 
 export const QUOTING_RULE_TABS: AdminPageTab[] = [

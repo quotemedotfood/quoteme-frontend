@@ -148,8 +148,8 @@ export function QMAdminBrandDetail() {
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
       {/* Back link */}
-      <Link to="/qm-admin/brands" className="text-sm text-[#7FAEC2] hover:underline flex items-center gap-1 mb-4">
-        <ArrowLeft size={14} /> Back to Brands
+      <Link to="/qm-admin/producers" className="text-sm text-[#7FAEC2] hover:underline flex items-center gap-1 mb-4">
+        <ArrowLeft size={14} /> Back to Producers
       </Link>
 
       {/* Header */}

@@ -1,4 +1,4 @@
-// THE DUPLICATES TAB on the QM admin Brands page (Moose 2026-11-28; answers
+// THE DUPLICATES TAB on the QM admin Producers page (Moose 2026-11-28; answers
 // in #assemblage p1795932922611499). Producer brands that look like one
 // producer filed twice. Moose picks the one to keep and which of the others
 // to merge into it, or says they are not duplicates. Nothing is merged
