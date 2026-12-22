@@ -12,7 +12,7 @@ const FONT = { fontFamily: "'DM Sans', sans-serif" };
 const ROWS: { key: keyof AdminNumbers; label: string; about: (week: AdminNumbers) => string }[] = [
   {
     key: 'pairings', label: 'Pairings',
-    about: (w) => `Reached the wine page. This week: ${w.pairings_at_stores} at stores, ${w.pairings_at_restaurants} at restaurants.`,
+    about: (w) => `Reached the wine page. Last 7 days: ${w.pairings_at_stores} at stores, ${w.pairings_at_restaurants} at restaurants.`,
   },
   { key: 'scans', label: 'Scans', about: () => 'Opened a store card\u2019s link. Restaurant scans are not counted yet.' },
   { key: 'misses', label: 'Misses', about: () => 'Asked for a wine by name that the store does not carry.' },
