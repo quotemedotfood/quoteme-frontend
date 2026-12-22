@@ -2,9 +2,12 @@
 // item (Users, Retail, Review queue, MEPs, Drinks, Producers, Catalog
 // rules, quoting Rules). Each tab is its own address, so
 // a tab can be linked, reloaded and reached with Back.
+import type { ComponentType } from 'react';
 import { NavLink } from 'react-router';
+import { BrandDuplicatesNavBadge } from './BrandDuplicatesNavBadge';
 
-export type AdminPageTab = { label: string; to: string };
+/** Flag: a red count on the tab itself; it draws nothing when nothing waits. */
+export type AdminPageTab = { label: string; to: string; Flag?: ComponentType };
 
 export const USER_TABS: AdminPageTab[] = [
   { label: 'All', to: '/qm-admin/users' },
@@ -42,7 +45,7 @@ export const DRINK_TABS: AdminPageTab[] = [
 export const PRODUCER_TABS: AdminPageTab[] = [
   { label: 'Producers', to: '/qm-admin/producers' },
   { label: 'Companies', to: '/qm-admin/producers/companies' },
-  { label: 'Duplicates', to: '/qm-admin/producers/duplicates' },
+  { label: 'Duplicates', to: '/qm-admin/producers/duplicates', Flag: BrandDuplicatesNavBadge },
 ];
 
 export const CATALOG_RULE_TABS: AdminPageTab[] = [
@@ -66,7 +69,7 @@ export function AdminPageTabs({ tabs, label }: { tabs: AdminPageTab[]; label: st
           to={t.to}
           end
           className={({ isActive }) =>
-            `px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+            `flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
               isActive
                 ? 'border-[#7FAEC2] text-[#7FAEC2]'
                 : 'border-transparent text-[#4F4F4F] hover:text-[#2A2A2A]'
@@ -74,6 +77,7 @@ export function AdminPageTabs({ tabs, label }: { tabs: AdminPageTab[]; label: st
           }
         >
           {t.label}
+          {t.Flag && <t.Flag />}
         </NavLink>
       ))}
     </nav>

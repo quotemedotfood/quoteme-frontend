@@ -1,12 +1,21 @@
-// The Brands page's Duplicates tab: groups listed A to Z, nothing ticked
-// until Moose picks the one to keep, a producer that holds more than wines
-// can be kept but not merged in, a merge sends the ids picked after a
-// confirm, Not duplicates sends the whole group, Undo and Suggest again,
-// and the sidebar flag is told each new count.
+// The Producers page's Duplicates tab (Moose 2026-11-28, made quicker 2026-12-22).
+//   D1 groups A to Z, side by side, the most wines picked to keep, a tie picks nobody
+//   D2 the merge icon merges at once, only what is ticked, and leaves Undo in its place
+//   D3 a producer that holds more than wines is kept, never merged in
+//   D4 Not duplicates acts at once, Undo puts it back, and a refusal is shown
+//   D5 select all merges one group per call, skips ties, says so, and one Undo
+//      puts the whole batch back, newest first
+//   D6 a batch goes on past a group that fails, and names it
+//   D7 Undo says when wines could not go back, and keeps Undo when it failed
+//   D8 the magnifying glass opens Drinks on the shortest name in the group
+//   D9 the lists of past merges and marks, and undoing one of two from there
+//   D10 a read that fails says so
+//   D11 select all takes only the page on screen
 //
 // @vitest-environment jsdom
-import { it, expect, vi, afterEach, describe } from 'vitest';
+import { it, expect, vi, afterEach, beforeEach, describe } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 
 const m = vi.hoisted(() => ({
   getAdminBrandDuplicates: vi.fn(),
@@ -19,104 +28,212 @@ vi.mock('../../services/adminApi', () => m);
 const flag = vi.hoisted(() => ({ announceBrandDuplicatesChanged: vi.fn() }));
 vi.mock('../../components/admin/BrandDuplicatesNavBadge', () => flag);
 
-import { BrandDuplicatesTab } from './_brandDuplicatesTab';
+import { BrandDuplicatesTab, GROUPS_PER_PAGE } from './_brandDuplicatesTab';
 
+type B = { id: string; name: string; aliases: string[]; wines: number; holds: string[] };
+type G = { ids: string[]; reasons: string[]; brands: B[] };
+const b = (id: string, name: string, wines = 0, holds: string[] = []): B => ({ id, name, aliases: [], wines, holds });
+const group = (...brands: B[]): G => ({ ids: brands.map((x) => x.id), reasons: ['name'], brands });
+const stags = group(b('s1', "Stags' Leap Winery", 4), b('s2', "Stag's Leap Wine Cellars", 9), b('s3', 'Stags Leap', 2));
+const gary = group(b('g1', 'Gary Farrell Winery', 6), b('g2', 'Gary Farrell', 3));
+const hands = group(b('h1', '14 Hands Winery', 30), b('h2', '14 Hands', 12));
+const tie = group(b('t1', 'Ravenswood', 5), b('t2', 'Ravenswood Winery', 5));
+
+// A small stand-in server: a merge or a mark takes the group away, an undo brings it back.
+let server: { groups: G[]; merged: Record<string, string>; dismissed: string[][] };
+const count = () => live().length;
+const live = () => server.groups.filter((g) => !g.ids.some((i) => server.merged[i]) && !server.dismissed.some((d) => d.join() === g.ids.join()));
+const start = (...groups: G[]) => { server = { groups, merged: {}, dismissed: [] }; };
+
+beforeEach(() => {
+  m.getAdminBrandDuplicates.mockImplementation(async () => ({ data: {
+    groups: live(), count: count(),
+    merged: Object.entries(server.merged).map(([id, keep]) => ({ id, name: nameOf(id), keep_id: keep, keep_name: nameOf(keep), at: '2026-12-22T18:00:00Z' })),
+    dismissed: server.dismissed.map((ids) => ({ ids, names: ids.map(nameOf), at: '2026-12-22T18:00:00Z' })),
+  } }));
+  m.mergeAdminBrandDuplicates.mockImplementation(async (keep: string, ids: string[]) => { ids.forEach((i) => { server.merged[i] = keep; }); return { data: { merged: ids.length, keep_id: keep, count: count() } }; });
+  m.undoAdminBrandMerge.mockImplementation(async (id: string) => { delete server.merged[id]; return { data: { producers: 1, wines_back: 3, wines_skipped: 0, folds_back: 0, folds_skipped: 0, count: count() } }; });
+  m.dismissAdminBrandDuplicates.mockImplementation(async (ids: string[]) => { server.dismissed.push(ids); return { data: { dismissed: ids, count: count() } }; });
+  m.undismissAdminBrandDuplicates.mockImplementation(async (ids: string[]) => { server.dismissed = server.dismissed.filter((d) => d.join() !== ids.join()); return { data: { undismissed: ids, count: count() } }; });
+});
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-const b = (id: string, name: string, wines = 0, holds: string[] = []) => ({ id, name, aliases: [], wines, holds });
-const stags = { ids: ['s1', 's2', 's3'], reasons: ['name'], brands: [b('s1', "Stags' Leap Winery", 4), b('s2', "Stag's Leap Wine Cellars", 9), b('s3', 'Stags Leap', 2)] };
-const gary = { ids: ['g1', 'g2'], reasons: ['name'], brands: [b('g1', 'Gary Farrell Winery', 6), b('g2', 'Gary Farrell', 3, ['catalogs'])] };
-const answer = (over = {}) => ({ data: { groups: [stags, gary], merged: [], dismissed: [], count: 2, ...over } });
+const nameOf = (id: string) => server.groups.flatMap((g) => g.brands).find((x) => x.id === id)?.name ?? id;
+const open = async () => { render(<MemoryRouter><BrandDuplicatesTab /></MemoryRouter>); await screen.findByTestId('duplicates-bar'); };
+const tiles = () => screen.queryAllByTestId('duplicate-group');
+const tile = (name: string) => tiles().find((t) => t.textContent!.includes(name))!;
+const press = (el: HTMLElement, name: string) => fireEvent.click(within(el).getByRole('button', { name }));
+const checked = (el: HTMLElement, label: string) => (within(el).getByLabelText(label) as HTMLInputElement).checked;
+const idle = () => waitFor(() => expect(screen.queryByText(/Working|Undoing/)).toBeNull());
 
 describe('BrandDuplicatesTab', () => {
-  it('lists the groups A to Z and tells the sidebar flag the count', async () => {
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer());
-    render(<BrandDuplicatesTab />);
-    const groups = await screen.findAllByTestId('duplicate-group');
-    expect(groups).toHaveLength(2);
-    expect(groups[0].textContent).toContain('Gary Farrell');
-    expect(groups[1].textContent).toContain('Stags Leap');
-    expect(screen.getByText('2 groups to check')).toBeTruthy();
-    expect(flag.announceBrandDuplicatesChanged).toHaveBeenCalledWith(2);
-    // Nothing is ticked and Merge is off until a producer is kept.
-    expect(within(groups[1]).getAllByRole('checkbox').every((c) => !(c as HTMLInputElement).checked)).toBe(true);
-    expect((within(groups[1]).getByRole('button', { name: 'Merge into the one kept' }) as HTMLButtonElement).disabled).toBe(true);
+  // CHANGED 2026-12-22 (Moose): held "nothing is ticked and Merge is off until a producer is kept".
+  it('D1 lists groups A to Z with the most wines picked to keep, and nobody on a tie', async () => {
+    start(stags, tie, gary);
+    await open();
+    expect(tiles().map((t) => within(t).getAllByTestId('duplicate-brand')[0].textContent)).toEqual([
+      expect.stringContaining('Gary Farrell'), expect.stringContaining('Ravenswood'), expect.stringContaining("Stag's Leap Wine Cellars"),
+    ]);
+    expect(screen.getByText('3 groups to check')).toBeTruthy();
+    expect(flag.announceBrandDuplicatesChanged).toHaveBeenCalledWith(3);
+    expect(checked(tile('Gary'), 'Keep Gary Farrell Winery')).toBe(true);
+    expect(checked(tile('Gary'), 'Merge Gary Farrell')).toBe(true);
+    expect(tile('Gary').textContent).toContain('6 wines');
+    expect(checked(tile('Ravenswood'), 'Keep Ravenswood')).toBe(false);
+    expect(checked(tile('Ravenswood'), 'Keep Ravenswood Winery')).toBe(false);
+    expect((within(tile('Ravenswood')).getByRole('button', { name: 'Merge into the one kept' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('merges only the producers ticked into the one kept, after a confirm', async () => {
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer());
-    render(<BrandDuplicatesTab />);
-    const g = (await screen.findAllByTestId('duplicate-group'))[1];
-
-    fireEvent.click(within(g).getByLabelText('Keep Stags Leap'));
+  // CHANGED 2026-12-22 (Moose): held a "Move 4 wines from ... into ...?" confirm before the merge.
+  it('D2 merges at once, only what is ticked, and Undo takes the tile\'s place', async () => {
+    start(stags, gary);
+    await open();
+    fireEvent.click(within(tile('Stags')).getByLabelText('Keep Stags Leap'));
     // Stag's Leap Wine Cellars is a different winery: untick it.
-    fireEvent.click(within(g).getByLabelText("Merge Stag's Leap Wine Cellars"));
-    fireEvent.click(within(g).getByRole('button', { name: 'Merge into the one kept' }));
-    expect(within(g).getByTestId('merge-confirm').textContent).toContain("Move 4 wines from Stags' Leap Winery into Stags Leap?");
-    expect(m.mergeAdminBrandDuplicates).not.toHaveBeenCalled();
-
-    m.mergeAdminBrandDuplicates.mockResolvedValueOnce({ data: { merged: 1, keep_id: 's3', count: 1 } });
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer({ groups: [gary], count: 1 }));
-    fireEvent.click(within(g).getByRole('button', { name: 'Merge' }));
-    await waitFor(() => expect(m.mergeAdminBrandDuplicates).toHaveBeenCalledWith('s3', ['s1']));
-    await waitFor(() => expect(screen.getAllByTestId('duplicate-group')).toHaveLength(1));
+    fireEvent.click(within(tile('Stags')).getByLabelText("Merge Stag's Leap Wine Cellars"));
+    press(tile('Stags'), 'Merge into the one kept');
+    const line = await screen.findByTestId('duplicate-done');
+    expect(m.mergeAdminBrandDuplicates.mock.calls).toEqual([['s3', ['s1']]]);
+    expect(line.textContent).toContain("Merged Stags' Leap Winery into Stags Leap.");
     expect(flag.announceBrandDuplicatesChanged).toHaveBeenLastCalledWith(1);
+    await idle();
+    press(line, 'Undo');
+    await waitFor(() => expect(tiles()).toHaveLength(2));
+    expect(m.undoAdminBrandMerge.mock.calls).toEqual([['s1']]);
+    expect(screen.queryByTestId('duplicate-done')).toBeNull();
+    expect(flag.announceBrandDuplicatesChanged).toHaveBeenLastCalledWith(2);
   });
 
-  it('lets a producer that holds more than wines be kept, never merged in', async () => {
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer());
-    render(<BrandDuplicatesTab />);
-    const g = (await screen.findAllByTestId('duplicate-group'))[0];
-    expect(g.textContent).toContain('it also holds catalogs');
-
-    fireEvent.click(within(g).getByLabelText('Keep Gary Farrell Winery'));
-    expect((within(g).getByLabelText('Merge Gary Farrell') as HTMLInputElement).disabled).toBe(true);
-    expect((within(g).getByRole('button', { name: 'Merge into the one kept' }) as HTMLButtonElement).disabled).toBe(true);
-
-    fireEvent.click(within(g).getByLabelText('Keep Gary Farrell'));
-    expect((within(g).getByLabelText('Merge Gary Farrell Winery') as HTMLInputElement).checked).toBe(true);
+  it('D3 lets a producer that holds more than wines be kept, never merged in', async () => {
+    start(group(b('g1', 'Gary Farrell Winery', 6), b('g2', 'Gary Farrell', 3, ['catalogs'])));
+    await open();
+    const t = tiles()[0];
+    expect(t.textContent).toContain('it also holds catalogs');
+    expect((within(t).getByLabelText('Merge Gary Farrell') as HTMLInputElement).disabled).toBe(true);
+    expect((within(t).getByRole('button', { name: 'Merge into the one kept' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(t).getByLabelText('Keep Gary Farrell'));
+    expect(checked(t, 'Merge Gary Farrell Winery')).toBe(true);
   });
 
-  it('sends the whole group for Not duplicates, and shows a refusal', async () => {
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer());
-    render(<BrandDuplicatesTab />);
-    const g = (await screen.findAllByTestId('duplicate-group'))[1];
+  it('D4 marks Not duplicates at once with Undo, and shows a refusal', async () => {
+    start(stags);
+    await open();
     m.dismissAdminBrandDuplicates.mockResolvedValueOnce({ error: 'Those producers are not one suggested group.' });
-    fireEvent.click(within(g).getByRole('button', { name: 'Not duplicates' }));
-    await waitFor(() => expect(m.dismissAdminBrandDuplicates).toHaveBeenCalledWith(['s1', 's2', 's3']));
-    expect((await within(g).findByRole('alert')).textContent).toContain('not one suggested group');
+    press(tiles()[0], 'Not duplicates');
+    expect((await screen.findByRole('alert')).textContent).toContain('not one suggested group');
+    await idle();
+    expect(tiles()).toHaveLength(1);
+    press(tiles()[0], 'Not duplicates');
+    const line = await screen.findByTestId('duplicate-done');
+    expect(m.dismissAdminBrandDuplicates).toHaveBeenLastCalledWith(['s1', 's2', 's3']);
+    await idle();
+    press(line, 'Undo');
+    await waitFor(() => expect(tiles()).toHaveLength(1));
+    expect(m.undismissAdminBrandDuplicates).toHaveBeenCalledWith(['s1', 's2', 's3']);
   });
 
-  it('lists merges with Undo and Not duplicates with Suggest again', async () => {
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer({
-      groups: [], count: 0,
-      merged: [{ id: 'g2', name: 'Gary Farrell', keep_id: 'g1', keep_name: 'Gary Farrell Winery', at: '2026-11-29T18:00:00Z' }],
-      dismissed: [{ ids: ['s1', 's2'], names: ["Stags' Leap Winery", "Stag's Leap Wine Cellars"], at: '2026-11-29T18:00:00Z' }],
-    }));
-    render(<BrandDuplicatesTab />);
-    expect(await screen.findByTestId('duplicates-none')).toBeTruthy();
-    expect(screen.getByTestId('duplicates-merged').textContent).toContain('Gary Farrell into Gary Farrell Winery');
-
-    m.undoAdminBrandMerge.mockResolvedValueOnce({ data: { producers: 1, count: 1 } });
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer({ groups: [gary], count: 1 }));
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(m.undoAdminBrandMerge).toHaveBeenCalledWith('g2'));
-    await screen.findAllByTestId('duplicate-group');
-
-    cleanup();
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer({
-      groups: [], count: 0, dismissed: [{ ids: ['s1', 's2'], names: ['A', 'B'], at: '2026-11-29T18:00:00Z' }],
-    }));
-    render(<BrandDuplicatesTab />);
-    m.undismissAdminBrandDuplicates.mockResolvedValueOnce({ data: { undismissed: ['s1', 's2'], count: 1 } });
-    m.getAdminBrandDuplicates.mockResolvedValueOnce(answer({ count: 1 }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Suggest again' }));
-    await waitFor(() => expect(m.undismissAdminBrandDuplicates).toHaveBeenCalledWith(['s1', 's2']));
+  it('D5 merges every selected group, skips a tie, and one Undo puts the batch back, newest first', async () => {
+    start(stags, tie, gary, hands);
+    await open();
+    fireEvent.click(screen.getByLabelText('Select all on this page'));
+    expect(screen.getByText('4 selected')).toBeTruthy();
+    press(screen.getByTestId('duplicates-bar'), 'Merge selected');
+    const said = await screen.findByTestId('duplicates-result');
+    await idle();
+    expect(said.textContent).toContain('Merged 3 groups. Skipped 1');
+    expect(m.mergeAdminBrandDuplicates.mock.calls).toEqual([['h1', ['h2']], ['g1', ['g2']], ['s2', ['s1', 's3']]]);
+    expect(tiles()).toHaveLength(1);
+    press(screen.getByTestId('duplicates-bar'), 'Undo all');
+    await waitFor(() => expect(tiles()).toHaveLength(4));
+    expect(m.undoAdminBrandMerge.mock.calls.map((c) => c[0])).toEqual(['s3', 's1', 'g2', 'h2']);
+    await idle();
+    expect(server.merged).toEqual({});
+    expect(screen.queryAllByTestId('duplicate-done')).toHaveLength(0);
+    expect(screen.getByTestId('duplicates-result').textContent).toContain('Put back 3 groups.');
   });
 
-  it('says so when the read fails', async () => {
+  it('D5b marks every selected group Not duplicates, ties too', async () => {
+    start(tie, gary);
+    await open();
+    fireEvent.click(screen.getByLabelText('Select all on this page'));
+    press(screen.getByTestId('duplicates-bar'), 'Not duplicates, selected');
+    await waitFor(() => expect(screen.getByTestId('duplicates-result').textContent).toContain('Marked 2 groups not duplicates.'));
+    await idle();
+    press(screen.getByTestId('duplicates-bar'), 'Undo all');
+    await waitFor(() => expect(tiles()).toHaveLength(2));
+    expect(server.dismissed).toEqual([]);
+  });
+
+  it('D6 goes on past a group that fails, and names it', async () => {
+    start(gary, hands);
+    await open();
+    m.mergeAdminBrandDuplicates.mockResolvedValueOnce({ error: 'Those producers are not suggested together.' });
+    fireEvent.click(screen.getByLabelText('Select all on this page'));
+    press(screen.getByTestId('duplicates-bar'), 'Merge selected');
+    await waitFor(() => expect(screen.getByTestId('duplicates-result').textContent).toContain('Merged 1 group.'));
+    expect(screen.getByRole('alert').textContent).toContain('14 Hands: Those producers are not suggested together.');
+    await idle();
+    expect(tile('14 Hands')).toBeTruthy();
+  });
+
+  it('D7 says when wines could not go back, and keeps Undo when it failed', async () => {
+    start(gary);
+    await open();
+    press(tiles()[0], 'Merge into the one kept');
+    await screen.findByTestId('duplicate-done');
+    await idle();
+    m.undoAdminBrandMerge.mockResolvedValueOnce({ error: 'Server error' });
+    press(screen.getByTestId('duplicate-done'), 'Undo');
+    expect((await screen.findByRole('alert')).textContent).toContain('Server error');
+    await idle();
+    m.undoAdminBrandMerge.mockImplementationOnce(async (id: string) => { delete server.merged[id]; return { data: { producers: 1, wines_back: 1, wines_skipped: 1, folds_back: 0, folds_skipped: 1, count: 1 } }; });
+    press(screen.getByTestId('duplicate-done'), 'Undo');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('2 wines could not be put back.'));
+  });
+
+  it('D8 opens Drinks on the shortest name in the group', async () => {
+    start(hands);
+    await open();
+    expect(within(tiles()[0]).getByRole('link', { name: 'See these wines in Drinks' }).getAttribute('href')).toBe('/qm-admin/beverages/wines?producer=14%20Hands');
+  });
+
+  it('D9 lists past merges and marks, and undoing one of two leaves the tile its other', async () => {
+    start(stags, gary);
+    server.dismissed = [gary.ids];
+    await open();
+    expect(screen.getByTestId('duplicates-dismissed').textContent).toContain('Gary Farrell Winery, Gary Farrell');
+    press(screen.getByTestId('duplicates-dismissed'), 'Suggest again');
+    await waitFor(() => expect(tiles()).toHaveLength(2));
+    await idle();
+    press(tile('Stags'), 'Merge into the one kept');
+    await screen.findByTestId('duplicate-done');
+    await idle();
+    const row = within(screen.getByTestId('duplicates-merged')).getByText(/Stags' Leap Winery into Stag's Leap Wine Cellars/).closest('li')!;
+    press(row, 'Undo');
+    await waitFor(() => expect(m.undoAdminBrandMerge.mock.calls).toEqual([['s1']]));
+    await idle();
+    press(screen.getByTestId('duplicate-done'), 'Undo');
+    await waitFor(() => expect(m.undoAdminBrandMerge.mock.calls).toEqual([['s1'], ['s3']]));
+  });
+
+  it('D10 says so when the read fails', async () => {
     m.getAdminBrandDuplicates.mockResolvedValueOnce({ error: 'Forbidden' });
-    render(<BrandDuplicatesTab />);
+    render(<MemoryRouter><BrandDuplicatesTab /></MemoryRouter>);
     expect((await screen.findByRole('alert')).textContent).toContain('Forbidden');
+  });
+
+  it('D11 selects only the page on screen', async () => {
+    const many = Array.from({ length: GROUPS_PER_PAGE + 2 }, (_, i) => {
+      const n = String(i).padStart(2, '0');
+      return group(b(`a${n}`, `Maker ${n}`, 1), b(`b${n}`, `Maker ${n} Winery`, 2));
+    });
+    start(...many);
+    await open();
+    expect(tiles()).toHaveLength(GROUPS_PER_PAGE);
+    fireEvent.click(screen.getByLabelText('Select all on this page'));
+    expect(screen.getByText(`${GROUPS_PER_PAGE} selected`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(tiles()).toHaveLength(2);
+    expect(screen.queryByText(/ selected$/)).toBeNull();
   });
 });

@@ -4981,7 +4981,17 @@ export async function mergeAdminBrandDuplicates(keepId: string, mergeIds: string
   });
 }
 
-export async function undoAdminBrandMerge(brandId: string): Promise<ApiResponse<{ producers: number; count: number }>> {
+/** What an undo put back. A skipped wine or fold could not go back. */
+export interface AdminBrandMergeUndone {
+  producers: number;
+  count: number;
+  wines_back?: number;
+  wines_skipped?: number;
+  folds_back?: number;
+  folds_skipped?: number;
+}
+
+export async function undoAdminBrandMerge(brandId: string): Promise<ApiResponse<AdminBrandMergeUndone>> {
   return fetchWithAuth('/api/v1/admin/brand_duplicates/undo', {
     method: 'POST',
     body: JSON.stringify({ brand_id: brandId }),
