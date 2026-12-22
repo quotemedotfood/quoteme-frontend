@@ -1,14 +1,10 @@
 // The QM admin sidebar, as Moose approved it on 2026-12-21 (the "QM admin
 // cleanup" sheet, tab Proposed sidebar): Home, Accounts, Corpus, Catalog
 // rules, Loads, QuoteMe quoting (folded) and Team.
-//
-// Still listed on their own until their merge ships, so no page is ever
-// unreachable: Gap Filler, Review matches and Bottle list photos (one Review
-// queue).
 import {
   LayoutDashboard, Users, Building2, UtensilsCrossed, Landmark, Tag, ShieldCheck,
-  BrainCircuit, Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, Hotel, Store,
-  Handshake, MessageSquare, Camera, Carrot, Sparkles, Grape, FlaskConical,
+  Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, Hotel, Store,
+  Handshake, MessageSquare, Carrot, Sparkles, Grape, FlaskConical,
   SlidersHorizontal, MessagesSquare, Utensils, History, Stethoscope,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -55,9 +51,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     key: 'corpus',
     label: 'Corpus',
     items: [
-      { icon: BrainCircuit, label: 'Gap Filler', path: '/qm-admin/knowledge-gap-filler' },
-      { icon: ListChecks, label: 'Review matches', path: '/qm-admin/beverages/review-matches' },
-      { icon: Camera, label: 'Bottle list photos', path: '/qm-admin/bottle-list-photos' },
+      { icon: ListChecks, label: 'Review queue', path: '/qm-admin/review-queue' },
       { icon: Wine, label: 'Drinks', path: '/qm-admin/beverages/wines', also: ['/qm-admin/beverages/data-summary'] },
       { icon: Carrot, label: 'Food', path: '/qm-admin/food', also: ['/qm-admin/cluster-labels'] },
       { icon: Tag, label: 'Producers', path: '/qm-admin/producers', badge: BrandDuplicatesNavBadge, also: ['/qm-admin/brands'] },
@@ -113,6 +107,10 @@ export const ADMIN_MOVED: Record<string, string> = {
   'product-pipeline': '/qm-admin/status-board',
   health: '/qm-admin',
   'wine-producers': '/qm-admin/producers',
+  'knowledge-gap-filler': '/qm-admin/review-queue',
+  'knowledge-gaps': '/qm-admin/review-queue',
+  'beverages/review-matches': '/qm-admin/review-queue/wine-and-liquor',
+  'bottle-list-photos': '/qm-admin/review-queue/bottle-photos',
   'brand-rules': '/qm-admin/catalog-rules',
   'data-summary': '/qm-admin/beverages/data-summary',
   // Retired (Moose 2026-12-21).

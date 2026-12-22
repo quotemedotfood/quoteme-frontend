@@ -53,7 +53,7 @@ import {
   QuotingDiagnosePage, CatalogsPage, WordListsPage, FoodPage, TastingProfilesPage, KindsPage, TestASearchPage,
 } from "./pages/admin/QMAdminMatchingEngine";
 import { StoreCorpusCard } from "./pages/admin/_storeCorpusCard";
-import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS } from "./components/admin/AdminPageTabs";
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS, REVIEW_TABS } from "./components/admin/AdminPageTabs";
 import { AdminMoved, BrandsMoved, MatchingMoved } from "./components/admin/AdminMoved";
 import { ADMIN_MOVED } from "./components/admin/qmAdminNav";
 import { QMAdminBrandRules } from "./pages/admin/QMAdminBrandRules";
@@ -184,6 +184,7 @@ const userTabs = <AdminPageTabs tabs={USER_TABS} label="Users" />;
 const retailTabs = <AdminPageTabs tabs={RETAIL_TABS} label="Retail" />;
 const mepTabs = <AdminPageTabs tabs={MEP_TABS} label="MEPs" />;
 const catalogRuleTabs = <AdminPageTabs tabs={CATALOG_RULE_TABS} label="Catalog rules" />;
+const reviewTabs = <AdminPageTabs tabs={REVIEW_TABS} label="Review queue" />;
 const drinkTabs = <AdminPageTabs tabs={DRINK_TABS} label="Drinks" />;
 const producerTabs = <AdminPageTabs tabs={PRODUCER_TABS} label="Producers" />;
 
@@ -406,7 +407,9 @@ export const router = createBrowserRouter([
           { path: "retail-locations/sticker-codes", element: <QMAdminStickerCodes tabs={retailTabs} /> },
           { path: "restaurant-loads", Component: QMAdminRestaurantLoads },
           // A diner's photos of a bottle list, waiting for the team (Moose 11-12).
-          { path: "bottle-list-photos", Component: QMAdminBottleListPhotos },
+          { path: "review-queue", element: <QMAdminKnowledgeGapFiller tabs={reviewTabs} /> },
+          { path: "review-queue/wine-and-liquor", element: <QMAdminWineMatches tabs={reviewTabs} /> },
+          { path: "review-queue/bottle-photos", element: <QMAdminBottleListPhotos tabs={reviewTabs} /> },
           { path: "restaurant-loads/:id", Component: QMAdminRestaurantLoadDetail },
           // The old Matching page's tabs, each at its own address (Moose 12-21).
           { path: "food", Component: FoodPage },
@@ -432,8 +435,6 @@ export const router = createBrowserRouter([
           { path: "catalog-rules", element: <QMAdminBrandRules tabs={catalogRuleTabs} /> },
           { path: "catalog-rules/distributor-exclusions", element: <QMAdminDistributorExclusions tabs={catalogRuleTabs} /> },
           { path: "cluster-labels", Component: QMAdminClusterLabels },
-          { path: "knowledge-gaps", element: <Navigate to="/qm-admin/knowledge-gap-filler" replace /> },
-          { path: "knowledge-gap-filler", Component: QMAdminKnowledgeGapFiller },
           { path: "needs-your-pick", Component: QMAdminGapFillerNeedsPick },
           { path: "memory-learnings", Component: QMAdminOperationalMemoryLearnings },
           { path: "status-board", Component: QMAdminProductPipeline },
@@ -442,7 +443,6 @@ export const router = createBrowserRouter([
           { path: "beverages", element: <Navigate to="/qm-admin/beverages/wines" replace /> },
           { path: "beverages/wines", element: <QMAdminBeverages tabs={drinkTabs} /> },
           { path: "beverages/wines/:id", Component: QMAdminBeverageDetail },
-          { path: "beverages/review-matches", Component: QMAdminWineMatches },
           // Data summary (Moose, 2026-10-30): market counts, wines + coverage.
           { path: "beverages/data-summary", element: <QMAdminDataSummary tabs={drinkTabs} /> },
           // P0 route/shell guard item 2: catch-all so a bad /qm-admin/* URL

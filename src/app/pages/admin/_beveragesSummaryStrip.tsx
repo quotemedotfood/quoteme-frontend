@@ -56,7 +56,7 @@ function tilesFor(s: AdminBeverageSummary, estateId: string): Tile[] {
     tiles.push({ id: 'estate', label: 'Estate wines', value: s.estate_wines, filter: { kind: 'wine', distributor_id: estateId } });
   }
   tiles.push(
-    { id: 'review', label: 'Waiting for review', value: s.waiting_for_review, to: '/qm-admin/beverages/review-matches' },
+    { id: 'review', label: 'Waiting for review', value: s.waiting_for_review, to: '/qm-admin/review-queue/wine-and-liquor' },
     {
       id: 'confirmed', label: 'Confirmed links', value: s.distributor_restaurant_links?.confirmed ?? 0,
       title: 'Distributor and restaurant links a person made',
