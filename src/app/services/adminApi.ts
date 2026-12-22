@@ -4026,6 +4026,52 @@ export async function getAdminBeverage(id: string): Promise<ApiResponse<AdminBev
 }
 
 /**
+ * GET /api/v1/admin/product_find?q=: any wine or liquor, and every store,
+ * restaurant and distributor that carries it, rows with no corpus wine
+ * included (writer: none, it reads; QuoteMe Pairme::ProductFind; reader:
+ * QMAdminFindProduct). `items` holds at most 10 of a place's `count`.
+ * `read_as` is each word read as another spelling, with the words used.
+ * `capped` means there were too many rows to read them all. A distributor
+ * item has no price: theirs is wholesale.
+ */
+export interface ProductFindPlace<Item> {
+  name: string;
+  count: number;
+  items: Item[];
+}
+export interface ProductFindStoreItem {
+  id: string;
+  name: string;
+  size: string | null;
+  shown_price_cents: number;
+  sale?: { shown_price_cents: number; label: string | null };
+}
+export interface ProductFindRestaurantItem {
+  id: string;
+  name: string;
+  vintage: string | number | null;
+  glass_cents: number | null;
+  bottle_cents: number | null;
+}
+export interface ProductFindDistributorItem {
+  id: string;
+  name: string;
+  size: string | null;
+}
+type SluggedPlace = { slug: string; city: string | null; state: string | null };
+export interface ProductFindAnswer {
+  read_as: Record<string, string[]>;
+  stores: Array<ProductFindPlace<ProductFindStoreItem> & SluggedPlace>;
+  restaurants: Array<ProductFindPlace<ProductFindRestaurantItem> & SluggedPlace>;
+  distributors: Array<ProductFindPlace<ProductFindDistributorItem> & { id: string }>;
+  capped: boolean;
+}
+
+export async function findProduct(q: string): Promise<ApiResponse<ProductFindAnswer>> {
+  return fetchWithAuth(`/api/v1/admin/product_find?q=${encodeURIComponent(q)}`);
+}
+
+/**
  * GET /api/v1/admin/beverages/summary: counts for the Beverages summary
  * strip (writer: QuoteMe Api::V1::Admin::BeveragesController#summary; reader:
  * BeveragesSummaryStrip). Every number is a count over ids.

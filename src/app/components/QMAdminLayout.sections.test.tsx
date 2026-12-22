@@ -80,7 +80,8 @@ describe('QMAdminLayout: the approved sidebar', () => {
     );
     expect(labels('home')).toEqual(['Dashboard', 'Feedback']);
     expect(labels('accounts')).toEqual(['Users', 'Distributors', 'Restaurants', 'Groups', 'Hotels', 'Retail', 'MEPs']);
-    expect(labels('corpus')).toEqual(['Review queue', 'Drinks', 'Food', 'Producers', 'Tasting profiles', 'Kinds', 'Test a search']);
+    // CHANGED 2026-12-21: Find a product is built, first in Corpus as on the approved sheet. Held the list without it.
+    expect(labels('corpus')).toEqual(['Find a product', 'Review queue', 'Drinks', 'Food', 'Producers', 'Tasting profiles', 'Kinds', 'Test a search']);
     expect(labels('catalog-rules')).toEqual(['Catalog rules']);
     expect(labels('team')).toEqual(['Status Board']);
     for (const gone of ['Signups', 'Unassociated', 'Chefs', 'Sticker codes', 'Matching', 'Cluster Labels', 'Brands', 'Wine producers', 'Data summary', 'Command', 'Health']) {

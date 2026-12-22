@@ -52,6 +52,7 @@ import {
   QuotingRulesPage, QuotingSynonymsPage, QuotingTrainingPage, QuotingConceptsPage, QuotingChangeLogPage,
   QuotingDiagnosePage, CatalogsPage, WordListsPage, FoodPage, TastingProfilesPage, KindsPage, TestASearchPage,
 } from "./pages/admin/QMAdminMatchingEngine";
+import { QMAdminFindProduct } from "./pages/admin/QMAdminFindProduct";
 import { StoreCorpusCard } from "./pages/admin/_storeCorpusCard";
 import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS, REVIEW_TABS } from "./components/admin/AdminPageTabs";
 import { AdminMoved, BrandsMoved, MatchingMoved } from "./components/admin/AdminMoved";
@@ -406,6 +407,8 @@ export const router = createBrowserRouter([
           // Blank sticker codes, made in batches for the printer (QuoteMe #934).
           { path: "retail-locations/sticker-codes", element: <QMAdminStickerCodes tabs={retailTabs} /> },
           { path: "restaurant-loads", Component: QMAdminRestaurantLoads },
+          // Any wine or liquor, and everywhere that carries it (Moose 12-21).
+          { path: "find-a-product", Component: QMAdminFindProduct },
           // A diner's photos of a bottle list, waiting for the team (Moose 11-12).
           { path: "review-queue", element: <QMAdminKnowledgeGapFiller tabs={reviewTabs} /> },
           { path: "review-queue/wine-and-liquor", element: <QMAdminWineMatches tabs={reviewTabs} /> },
