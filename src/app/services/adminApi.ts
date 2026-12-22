@@ -331,6 +331,21 @@ export async function getAdminStats(): Promise<ApiResponse<AdminStats>> {
   return fetchWithAuth('/api/v1/admin/users/stats');
 }
 
+/** Daily and weekly users (QuoteMe Pairme::ActiveUsers). Counts only. */
+export interface AdminActiveUsers {
+  today: string;
+  week_from: string;
+  time_zone: string;
+  daily: number;
+  weekly: number;
+  visits_without_id: number;
+  team_ids_listed: number;
+}
+
+export async function getAdminActiveUsers(): Promise<ApiResponse<AdminActiveUsers>> {
+  return fetchWithAuth('/api/v1/admin/active_users');
+}
+
 // ============= ADMIN USERS =============
 
 export async function getAdminUsers(params?: {
