@@ -4,7 +4,7 @@
 //   T2 Retail: Stores (with the store corpus card), Map and Sticker codes
 //   T3 MEPs: the list and the intros
 //   T5 Drinks: the list and the Data summary
-//   T6 Producers: producers (wine and liquor), companies, and duplicates
+//   T6 Producers: producers (wine and liquor) and duplicates
 //   T7 Catalog rules: ingestion rules, word lists, catalogs, and exclusions
 //   T8 Review queue: food, wine and liquor, and bottle photos
 //   T4 Dashboard links go straight to a page, never through a redirect
@@ -40,7 +40,6 @@ import { QMAdminMepIntroQueue } from './QMAdminMepIntroQueue';
 import { QMAdminBeverages } from './QMAdminBeverages';
 import { QMAdminDataSummary } from './QMAdminDataSummary';
 import { QMAdminWineProducers } from './QMAdminWineProducers';
-import { QMAdminBrands } from './QMAdminBrands';
 import { QMAdminProducerDuplicates } from './QMAdminProducerDuplicates';
 import { QMAdminBrandRules } from './QMAdminBrandRules';
 import { QMAdminDistributorExclusions } from './QMAdminDistributorExclusions';
@@ -66,7 +65,6 @@ const CASES: Array<[string, string, AdminPageTab[], Tabbed]> = [
   ['T5', 'Drinks', DRINK_TABS, QMAdminBeverages as Tabbed],
   ['T5', 'Drinks', DRINK_TABS, QMAdminDataSummary as Tabbed],
   ['T6', 'Producers', PRODUCER_TABS, QMAdminWineProducers as Tabbed],
-  ['T6', 'Producers', PRODUCER_TABS, QMAdminBrands as Tabbed],
   ['T6', 'Producers', PRODUCER_TABS, QMAdminProducerDuplicates as Tabbed],
   ['T7', 'Catalog rules', CATALOG_RULE_TABS, QMAdminBrandRules as Tabbed],
   ['T7', 'Catalog rules', CATALOG_RULE_TABS, WordListsPage as Tabbed],

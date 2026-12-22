@@ -40,11 +40,10 @@ export const DRINK_TABS: AdminPageTab[] = [
   { label: 'Data summary', to: '/qm-admin/beverages/data-summary' },
 ];
 
-// Producers are the makers of our wines and liquors; Companies are the brands
-// that log in. Both are rows of brands, by kind.
+// Producers are the makers of our wines and liquors. The Companies tab went
+// 2026-12-22: it held stores' catalogs, and those stores are under Retail.
 export const PRODUCER_TABS: AdminPageTab[] = [
   { label: 'Producers', to: '/qm-admin/producers' },
-  { label: 'Companies', to: '/qm-admin/producers/companies' },
   { label: 'Duplicates', to: '/qm-admin/producers/duplicates', Flag: BrandDuplicatesNavBadge },
 ];
 

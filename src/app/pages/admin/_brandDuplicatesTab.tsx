@@ -31,6 +31,7 @@ import {
   AdminDuplicateBrand,
   AdminDuplicateGroup,
 } from '../../services/adminApi';
+import { drinksByProducer } from './_carriedStores';
 import { announceBrandDuplicatesChanged } from '../../components/admin/BrandDuplicatesNavBadge';
 
 export const GROUPS_PER_PAGE = 25;
@@ -73,8 +74,7 @@ export function pickFor(g: AdminDuplicateGroup, keepId: string | null): Pick {
 
 /** The shortest name in the group finds every member's wines in Drinks. */
 export function drinksLink(g: AdminDuplicateGroup): string {
-  const shortest = g.brands.map((b) => b.name.trim()).sort((a, b) => a.length - b.length || a.localeCompare(b))[0] || '';
-  return `/qm-admin/beverages/wines?producer=${encodeURIComponent(shortest)}`;
+  return drinksByProducer(g.brands.map((b) => b.name.trim()).sort((a, b) => a.length - b.length || a.localeCompare(b))[0] || '');
 }
 
 function Tile({ group, pick, selected, busy, onPick, onSelect, onMerge, onDismiss }: {
@@ -100,7 +100,7 @@ function Tile({ group, pick, selected, busy, onPick, onSelect, onMerge, onDismis
               return (
                 <div key={b.id} className={`rounded-lg border p-3 ${kept ? 'border-[#7FAEC2]' : 'border-gray-200'}`} data-testid="duplicate-brand">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-sm text-[#2A2A2A] break-words min-w-0">{b.name}</p>
+                    <Link to={`/qm-admin/brands/${b.id}`} className="font-medium text-sm text-[#2A2A2A] break-words min-w-0 hover:text-[#7FAEC2] hover:underline">{b.name}</Link>
                     <span className="text-sm text-gray-800 whitespace-nowrap">{plural(b.wines, 'wine', 'wines')}</span>
                   </div>
                   {b.aliases.length > 0 && <p className="text-xs text-gray-500">Also called {b.aliases.join(', ')}</p>}
