@@ -4,6 +4,7 @@ import { AlertTriangle, UserPlus, FileText, UserX } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getAdminStats, AdminStats } from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
+import { ActiveUsersCard } from './_activeUsersCard';
 import { HealthCard } from './_healthCard';
 
 export function QMAdminDashboard() {
@@ -99,6 +100,8 @@ export function QMAdminDashboard() {
           })}
         </div>
       )}
+
+      <ActiveUsersCard />
 
       <HealthCard />
     </div>
