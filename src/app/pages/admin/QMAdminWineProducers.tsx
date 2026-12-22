@@ -89,7 +89,7 @@ export function QMAdminWineProducers({ tabs }: { tabs?: ReactNode } = {}) {
         aria-sort={sort !== field ? 'none' : dir === 'asc' ? 'ascending' : 'descending'}
         className={`px-4 py-2 font-medium text-gray-600 text-xs ${right ? 'text-right' : 'text-left'}`}
       >
-        <button type="button" className="inline-flex items-center gap-1 hover:text-[#2A2A2A]" onClick={() => sortBy(field)}>
+        <button type="button" className="inline-flex items-center gap-1 text-xs font-medium hover:text-[#2A2A2A]" onClick={() => sortBy(field)}>
           {label} <Icon size={14} aria-hidden className={sort === field ? '' : 'text-gray-300'} />
         </button>
       </th>
@@ -135,7 +135,7 @@ export function QMAdminWineProducers({ tabs }: { tabs?: ReactNode } = {}) {
             <thead className="bg-gray-50">
               <tr>
                 <th className="text-left px-4 py-2 font-medium text-gray-600 text-xs">
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 text-xs font-medium">
                     Everywhere
                     <select
                       aria-label="Filter by Everywhere"

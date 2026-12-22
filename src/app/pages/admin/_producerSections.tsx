@@ -69,7 +69,7 @@ export function ProducerProducts({ brandId }: { brandId: string }) {
                   return (
                     <th key={c.label} className={`px-4 py-2 font-medium ${c.right ? 'text-right' : 'text-left'}`} aria-sort={!c.sort ? undefined : !on ? 'none' : dir === 'asc' ? 'ascending' : 'descending'}>
                       {c.sort ? (
-                        <button type="button" className="inline-flex items-center gap-1 hover:text-[#2A2A2A]" onClick={() => sortBy(c.sort!)}>
+                        <button type="button" className="inline-flex items-center gap-1 text-xs font-medium hover:text-[#2A2A2A]" onClick={() => sortBy(c.sort!)}>
                           {c.label} <Icon size={14} aria-hidden className={on ? '' : 'text-gray-300'} />
                         </button>
                       ) : c.label}

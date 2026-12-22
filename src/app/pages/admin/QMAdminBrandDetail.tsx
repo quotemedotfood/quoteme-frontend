@@ -213,7 +213,7 @@ export function QMAdminBrandDetail() {
           >
             {brand.name}
             {producer && (
-              <Link to={drinksByProducer(brand.name)} title="See these wines in Drinks" aria-label="See these wines in Drinks" className="inline-flex align-middle ml-3 p-2 rounded border border-gray-200 text-gray-700 hover:border-gray-400">
+              <Link to={drinksByProducer(brand.name)} title="See these wines in Drinks" aria-label="See these wines in Drinks" className="inline-flex items-center justify-center align-middle ml-3 p-2 rounded border border-gray-200 text-gray-700 hover:border-gray-400">
                 <Search size={16} aria-hidden />
               </Link>
             )}
