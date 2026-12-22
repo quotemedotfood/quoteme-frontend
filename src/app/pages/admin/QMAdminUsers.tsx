@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, UserPlus, X, Pencil, Check } from 'lucide-react';
@@ -88,7 +89,7 @@ function roleBadge(role: string) {
 
 // One row, one human label, used by every row-scoped control in the Actions
 // cell. Falls back to the email because first/last are nullable on an
-export function QMAdminUsers() {
+export function QMAdminUsers({ tabs }: { tabs?: ReactNode } = {}) {
   const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -329,6 +330,8 @@ export function QMAdminUsers() {
           Create User
         </Button>
       </div>
+
+      {tabs}
 
       {/* Invite Modal */}
       {showInvite && (

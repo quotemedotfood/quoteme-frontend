@@ -35,7 +35,7 @@ function ChefImpersonationBanner({ chefName }: { chefName: string }) {
     }
     localStorage.removeItem('quoteme_chef_impersonating');
     localStorage.removeItem('quoteme_chef_impersonation_event_id');
-    window.location.href = '/qm-admin/chefs';
+    window.location.href = '/qm-admin/users/chefs';
   }
 
   return (

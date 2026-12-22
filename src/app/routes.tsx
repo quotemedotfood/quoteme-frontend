@@ -42,14 +42,19 @@ import { MepHomePage } from "./pages/mep/MepHomePage";
 import { QMAdminHotelDetailPage } from "./pages/admin/QMAdminHotelDetail";
 import { QMAdminRestaurantLoads } from "./pages/admin/QMAdminRestaurantLoads";
 import { QMAdminRestaurantLoadDetail } from "./pages/admin/QMAdminRestaurantLoadDetail";
-import { QMAdminConferenceCommand } from "./pages/admin/QMAdminConferenceCommand";
-import { QMAdminHealth } from "./pages/admin/QMAdminHealth";
 import { QMAdminUsers } from "./pages/admin/QMAdminUsers";
 import { QMAdminUserDetailPage } from "./pages/admin/QMAdminUserDetail";
 import { QMAdminBrands } from "./pages/admin/QMAdminBrands";
 import { QMAdminWineProducers } from "./pages/admin/QMAdminWineProducers";
 import { QMAdminBrandDetail } from "./pages/admin/QMAdminBrandDetail";
-import { QMAdminMatchingEngine } from "./pages/admin/QMAdminMatchingEngine";
+import {
+  QuotingRulesPage, QuotingSynonymsPage, QuotingTrainingPage, QuotingConceptsPage, QuotingChangeLogPage,
+  QuotingDiagnosePage, CatalogsPage, WordListsPage, FoodPage, TastingProfilesPage, KindsPage, TestASearchPage,
+} from "./pages/admin/QMAdminMatchingEngine";
+import { StoreCorpusCard } from "./pages/admin/_storeCorpusCard";
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS } from "./components/admin/AdminPageTabs";
+import { AdminMoved, MatchingMoved } from "./components/admin/AdminMoved";
+import { ADMIN_MOVED } from "./components/admin/qmAdminNav";
 import { QMAdminBrandRules } from "./pages/admin/QMAdminBrandRules";
 import { QMAdminClusterLabels } from "./pages/admin/QMAdminClusterLabels";
 import { QMAdminKnowledgeGapFiller } from "./pages/admin/QMAdminKnowledgeGapFiller";
@@ -62,7 +67,6 @@ import { QMAdminBeverageDetail } from "./pages/admin/QMAdminBeverageDetail";
 import { QMAdminDataSummary } from "./pages/admin/QMAdminDataSummary";
 import { QMAdminWineMatches } from "./pages/admin/QMAdminWineMatches";
 import { QMAdminNotFound } from "./pages/admin/QMAdminNotFound";
-import { SentryTestPage } from "./pages/admin/SentryTestPage";
 import { QuotePreviewPage } from "./pages/QuotePreviewPage";
 import { PaywallPage } from "./pages/PaywallPage";
 import { OnboardingConfirmPage } from "./pages/OnboardingConfirmPage";
@@ -173,6 +177,10 @@ function RepQuoteIdRedirect() {
   const { id } = useParams<{ id: string }>();
   return <Navigate to={`/quote-builder?quoteId=${id}`} replace />;
 }
+
+const userTabs = <AdminPageTabs tabs={USER_TABS} label="Users" />;
+const retailTabs = <AdminPageTabs tabs={RETAIL_TABS} label="Retail" />;
+const mepTabs = <AdminPageTabs tabs={MEP_TABS} label="MEPs" />;
 
 export const router = createBrowserRouter([
   {
@@ -365,35 +373,52 @@ export const router = createBrowserRouter([
         Component: QMAdminLayout,
         children: [
           { index: true, Component: QMAdminDashboard },
-          { path: "signups", Component: QMAdminSignups },
-          { path: "users", Component: QMAdminUsers },
+          // One Users page: New, Chef and No distributor are its filters (Moose 12-21).
+          { path: "users", element: <QMAdminUsers tabs={userTabs} /> },
+          { path: "users/new", element: <QMAdminSignups tabs={userTabs} /> },
+          { path: "users/chefs", element: <QMAdminChefs tabs={userTabs} /> },
+          { path: "users/no-distributor", element: <QMAdminUnassociatedReps tabs={userTabs} /> },
           { path: "users/:id", Component: QMAdminUserDetailPage },
           { path: "distributors", Component: QMAdminDistributors },
           { path: "distributors/:id", Component: QMAdminDistributorDetailPage },
-          { path: "unassociated-reps", Component: QMAdminUnassociatedReps },
           { path: "restaurants", Component: QMAdminRestaurants },
           { path: "restaurants/:id", Component: QMAdminRestaurantDetailPage },
           { path: "restaurants/:id/crawl-truth", Component: QMAdminRestaurantCrawlTruth },
           { path: "restaurant-groups", Component: QMAdminRestaurantGroups },
           { path: "hotels", Component: QMAdminHotels },
           { path: "feedback", Component: QMAdminFeedback },
-          { path: "meps", Component: QMAdminMeps },
+          { path: "meps", element: <QMAdminMeps tabs={mepTabs} /> },
           // An MEP's LinkedIn people, and every MEP's starred intros (part B).
           { path: "meps/:id/people", Component: QMAdminMepPeople },
-          { path: "mep-intros", Component: QMAdminMepIntroQueue },
+          { path: "meps/intros", element: <QMAdminMepIntroQueue tabs={mepTabs} /> },
           { path: "hotels/:id", Component: QMAdminHotelDetailPage },
           // Retail locations: a store is a restaurant row marked retail (QuoteMe #902).
-          { path: "retail-locations", Component: QMAdminRetailLocations },
+          { path: "retail-locations", element: <QMAdminRetailLocations tabs={retailTabs} footer={<StoreCorpusCard />} /> },
           // Every store and target on a map, with filters (S2, read only).
-          { path: "retail-locations/map", Component: QMAdminRetailMap },
+          { path: "retail-locations/map", element: <QMAdminRetailMap tabs={retailTabs} /> },
           { path: "retail-locations/:id", Component: QMAdminRetailLocationDetailPage },
           // Blank sticker codes, made in batches for the printer (QuoteMe #934).
-          { path: "sticker-codes", Component: QMAdminStickerCodes },
+          { path: "retail-locations/sticker-codes", element: <QMAdminStickerCodes tabs={retailTabs} /> },
           { path: "restaurant-loads", Component: QMAdminRestaurantLoads },
           // A diner's photos of a bottle list, waiting for the team (Moose 11-12).
           { path: "bottle-list-photos", Component: QMAdminBottleListPhotos },
           { path: "restaurant-loads/:id", Component: QMAdminRestaurantLoadDetail },
-          { path: "matching-engine", Component: QMAdminMatchingEngine },
+          // The old Matching page's tabs, each at its own address (Moose 12-21).
+          { path: "food", Component: FoodPage },
+          { path: "tasting-profiles", Component: TastingProfilesPage },
+          { path: "kinds", Component: KindsPage },
+          { path: "test-a-search", Component: TestASearchPage },
+          { path: "catalog-rules/word-lists", Component: WordListsPage },
+          { path: "catalog-rules/catalogs", Component: CatalogsPage },
+          { path: "quoting/rules", Component: QuotingRulesPage },
+          { path: "quoting/synonyms", Component: QuotingSynonymsPage },
+          { path: "quoting/training", Component: QuotingTrainingPage },
+          { path: "quoting/concepts", Component: QuotingConceptsPage },
+          { path: "quoting/change-log", Component: QuotingChangeLogPage },
+          { path: "quoting/diagnose", Component: QuotingDiagnosePage },
+          // Every old address goes to its new home, query kept.
+          { path: "matching-engine", Component: MatchingMoved },
+          ...Object.entries(ADMIN_MOVED).map(([path, to]) => ({ path, element: <AdminMoved to={to} /> })),
           { path: "brands", Component: QMAdminBrands },
           { path: "wine-producers", Component: QMAdminWineProducers },
           { path: "brands/:id", Component: QMAdminBrandDetail },
@@ -403,8 +428,7 @@ export const router = createBrowserRouter([
           { path: "knowledge-gap-filler", Component: QMAdminKnowledgeGapFiller },
           { path: "needs-your-pick", Component: QMAdminGapFillerNeedsPick },
           { path: "memory-learnings", Component: QMAdminOperationalMemoryLearnings },
-          { path: "chefs", Component: QMAdminChefs },
-          { path: "product-pipeline", Component: QMAdminProductPipeline },
+          { path: "status-board", Component: QMAdminProductPipeline },
           // Beverages section (Moose, 2026-10-27): the beverage corpus and its
           // wine match review queue. QM admins only, like every route here.
           { path: "beverages", element: <Navigate to="/qm-admin/beverages/wines" replace /> },
@@ -413,11 +437,6 @@ export const router = createBrowserRouter([
           { path: "beverages/review-matches", Component: QMAdminWineMatches },
           // Data summary (Moose, 2026-10-30): market counts, wines + coverage.
           { path: "data-summary", Component: QMAdminDataSummary },
-          { path: "conference-command", Component: QMAdminConferenceCommand },
-          { path: "health", Component: QMAdminHealth },
-          // Hidden verification route: navigate here post-deploy to confirm
-          // Sentry captures FE exceptions. Remove once verified.
-          { path: "sentry-test", Component: SentryTestPage },
           // P0 route/shell guard item 2: catch-all so a bad /qm-admin/* URL
           // renders a 404 INSIDE the admin shell instead of bubbling to the
           // root errorElement (whose recovery used to hard-route to

@@ -202,7 +202,7 @@ export function QMAdminBeverages() {
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
       <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Wines
+        Drinks
       </h1>
 
       <BeveragesSummaryStrip onFilter={applySummaryFilter} />

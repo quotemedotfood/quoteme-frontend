@@ -77,10 +77,9 @@ describe('the admin page frame', () => {
 
     // The permitted exceptions, each a full-bleed shell that never carried a
     // frame and would break if given one: NotFound and ProductPipeline render
-    // their own layouts, and ConferenceCommand is a flex-1 / min-h-0 /
-    // overflow-auto dashboard pane.
+    // their own layouts. (ConferenceCommand was a third until Moose retired it,
+    // 2026-12-21.)
     expect(unframed.sort()).toEqual([
-      'QMAdminConferenceCommand.tsx',
       'QMAdminNotFound.tsx',
       'QMAdminProductPipeline.tsx',
     ]);

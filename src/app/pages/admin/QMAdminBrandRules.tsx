@@ -542,7 +542,7 @@ export function QMAdminBrandRules() {
                           .map(([cat, count]) => (
                             <button
                               key={cat}
-                              onClick={() => navigate(`/qm-admin/matching-engine?tab=catalogs&brand=${encodeURIComponent(rule.brand_name)}&category=${encodeURIComponent(cat)}`)}
+                              onClick={() => navigate(`/qm-admin/catalog-rules/catalogs?brand=${encodeURIComponent(rule.brand_name)}&category=${encodeURIComponent(cat)}`)}
                               className={`px-1.5 py-0.5 rounded text-xs cursor-pointer hover:ring-2 hover:ring-[#7FAEC2] hover:ring-offset-1 transition-all ${categoryBadgeClass(cat)}`}
                               title={`View ${rule.brand_name} ${cat} products in Matching Engine`}
                             >

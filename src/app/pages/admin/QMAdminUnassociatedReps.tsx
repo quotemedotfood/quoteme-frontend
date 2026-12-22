@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, Building2, AlertTriangle } from 'lucide-react';
 import { Input } from '../../components/ui/input';
@@ -31,7 +32,7 @@ import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin
 type SortField = 'name' | 'email' | 'distributor_name' | 'created_at';
 type SortDir = 'asc' | 'desc';
 
-export function QMAdminUnassociatedReps() {
+export function QMAdminUnassociatedReps({ tabs }: { tabs?: ReactNode } = {}) {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -158,8 +159,10 @@ export function QMAdminUnassociatedReps() {
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
       <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>
-        Unassociated Reps
+        Users
       </h1>
+
+      {tabs}
 
       <div className="flex items-center gap-3 mb-5">
         <div className="relative flex-1 max-w-sm">

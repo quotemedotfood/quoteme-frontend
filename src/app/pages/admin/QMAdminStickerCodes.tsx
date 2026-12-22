@@ -9,6 +9,7 @@
 // THE PRINTER'S SHEET is a CSV made in the browser from the batch's codes:
 // one row per sticker with its code and its link. The printer turns each
 // link into a QR code. Nothing else is in it.
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Plus, Download } from 'lucide-react';
 import { Input } from '../../components/ui/input';
@@ -39,7 +40,7 @@ function download(filename: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-export function QMAdminStickerCodes() {
+export function QMAdminStickerCodes({ tabs }: { tabs?: ReactNode } = {}) {
   const [batches, setBatches] = useState<AdminPairitBatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -97,8 +98,11 @@ export function QMAdminStickerCodes() {
         className="text-2xl font-bold text-[#2A2A2A] mb-2"
         style={{ fontFamily: "'Playfair Display', serif" }}
       >
-        Sticker codes
+        Retail
       </h1>
+
+      {tabs}
+
       <p className="text-sm text-gray-500 mb-6 max-w-2xl">
         Blank stickers for stores. Make a batch, send its sheet to the printer, and hand the stickers out. A store puts one up, scans it on its tablet and names the spot.
       </p>

@@ -27,7 +27,6 @@ import {
   getAdminStockQuotes,
   createAdminStockQuote,
   deleteAdminStockQuote,
-  getDiagnosticsEnabled,
   getDiagnosticsCatalogs,
   runDiagnostic,
   runTeachAnalysis,
@@ -59,9 +58,9 @@ import {
   type AdminCatalogStats,
   type AdminCatalogProductsResponse,
 } from '../../services/adminApi';
+import { AdminPageTabs, QUOTING_RULE_TABS } from '../../components/admin/AdminPageTabs';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
-type Tab = 'rules' | 'synonyms' | 'training' | 'concepts' | 'changelog' | 'diagnose' | 'catalogs' | 'exclusions' | 'cluster_list' | 'tasting_profiles' | 'corpus_lookup' | 'wine_kinds';
 
 function toTitleCase(str: string) {
   const normalized = str.replace(/_/g, ' ');
@@ -2189,81 +2188,50 @@ function SynonymsTab({ rules }: { rules: MatchingEngineRules | null }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// Main page
+// Pages. The old Matching page held twelve tabs; since Moose's 2026-12-21
+// cleanup each is its own address. The food corpus and pairing pages sit
+// under Corpus, the catalog ones under Catalog rules, and the quoting ones in
+// the folded QuoteMe quoting section (components/admin/qmAdminNav.ts).
 // ═══════════════════════════════════════════════════════════════════════
-export function QMAdminMatchingEngine() {
-  const [searchParams] = useSearchParams();
-  // ?tab=corpus_lookup&food=...&store=... opens a shared Corpus lookup on its answer.
-  const initialTab = ['catalogs', 'corpus_lookup', 'wine_kinds'].includes(searchParams.get('tab') || '') ? searchParams.get('tab') : 'training';
-  const [tab, setTab] = useState<Tab>(initialTab as Tab);
-  const [rules, setRules] = useState<MatchingEngineRules | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [diagnosticsAvailable, setDiagnosticsAvailable] = useState(false);
-
-  const loadRules = async () => {
-    setLoading(true);
-    const res = await getMatchingEngineRules();
-    if (res.data) setRules(res.data);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    loadRules();
-    getDiagnosticsEnabled().then(res => {
-      if (res.data?.enabled) setDiagnosticsAvailable(true);
-    });
-  }, []);
-
-  const tabs: Array<{ key: Tab; label: string }> = [
-    { key: 'rules', label: 'Rules' },
-    { key: 'synonyms', label: 'Synonyms' },
-    { key: 'training', label: 'Training Chat' },
-    { key: 'concepts', label: 'Menu Concepts' },
-    { key: 'changelog', label: 'Change Log' },
-    ...(diagnosticsAvailable ? [{ key: 'diagnose' as Tab, label: 'Diagnose' }] : []),
-    { key: 'exclusions' as Tab, label: 'Corpus Intelligence' },
-    { key: 'cluster_list' as Tab, label: 'Cluster List' },
-    { key: 'tasting_profiles' as Tab, label: 'Tasting Profiles' },
-    { key: 'corpus_lookup' as Tab, label: 'Corpus Lookup' },
-    { key: 'wine_kinds' as Tab, label: 'Wine Kinds' },
-    { key: 'catalogs' as Tab, label: 'Catalogs' },
-  ];
-
+function AdminPage({ title, tabs, children }: { title: string; tabs?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
-      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-1" style={{ fontFamily: "'Playfair Display', serif" }}>Matching Engine</h1>
-      <p className="text-sm text-[#4F4F4F] mb-6">Manage matching rules, train the engine, and review changes.</p>
-
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-200 mb-6">
-        {tabs.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors -mb-px ${
-              tab === t.key
-                ? 'border-[#7FAEC2] text-[#7FAEC2]'
-                : 'border-transparent text-[#4F4F4F] hover:text-[#2A2A2A]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab content */}
-      {tab === 'rules' && <RulesTab rules={rules} onRefresh={loadRules} />}
-      {tab === 'synonyms' && <SynonymsTab rules={rules} />}
-      {tab === 'training' && <TrainingTab />}
-      {tab === 'concepts' && <ConceptsTab />}
-      {tab === 'changelog' && <ChangeLogTab />}
-      {tab === 'diagnose' && <DiagnoseTab />}
-      {tab === 'catalogs' && <CatalogsTab />}
-      {tab === 'exclusions' && <ExclusionRulesPanel />}
-      {tab === 'cluster_list' && <ClusterListTab />}
-      {tab === 'tasting_profiles' && <TastingProfilesTab />}
-      {tab === 'corpus_lookup' && <CorpusLookupTab />}
-      {tab === 'wine_kinds' && <WineKindsTab />}
+      <h1 className="text-2xl font-bold text-[#2A2A2A] mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>{title}</h1>
+      {tabs}
+      {children}
     </div>
   );
 }
+
+function useMatchingRules() {
+  const [rules, setRules] = useState<MatchingEngineRules | null>(null);
+  const loadRules = async () => {
+    const res = await getMatchingEngineRules();
+    if (res.data) setRules(res.data);
+  };
+  useEffect(() => { loadRules(); }, []);
+  return { rules, loadRules };
+}
+
+const quotingRuleTabs = <AdminPageTabs tabs={QUOTING_RULE_TABS} label="Rules" />;
+
+export function QuotingRulesPage() {
+  const { rules, loadRules } = useMatchingRules();
+  return <AdminPage title="Rules" tabs={quotingRuleTabs}><RulesTab rules={rules} onRefresh={loadRules} /></AdminPage>;
+}
+
+export function QuotingSynonymsPage() {
+  const { rules } = useMatchingRules();
+  return <AdminPage title="Rules" tabs={quotingRuleTabs}><SynonymsTab rules={rules} /></AdminPage>;
+}
+
+export const QuotingTrainingPage = () => <AdminPage title="Training Chat"><TrainingTab /></AdminPage>;
+export const QuotingConceptsPage = () => <AdminPage title="Menu Concepts"><ConceptsTab /></AdminPage>;
+export const QuotingChangeLogPage = () => <AdminPage title="Change Log"><ChangeLogTab /></AdminPage>;
+export const QuotingDiagnosePage = () => <AdminPage title="Diagnose"><DiagnoseTab /></AdminPage>;
+export const CatalogsPage = () => <AdminPage title="Catalogs"><CatalogsTab /></AdminPage>;
+export const WordListsPage = () => <AdminPage title="Corpus Intelligence"><ExclusionRulesPanel /></AdminPage>;
+export const FoodPage = () => <AdminPage title="Food"><ClusterListTab /></AdminPage>;
+export const TastingProfilesPage = () => <AdminPage title="Tasting profiles"><TastingProfilesTab /></AdminPage>;
+export const KindsPage = () => <AdminPage title="Kinds"><WineKindsTab /></AdminPage>;
+export const TestASearchPage = () => <AdminPage title="Test a search"><CorpusLookupTab /></AdminPage>;
