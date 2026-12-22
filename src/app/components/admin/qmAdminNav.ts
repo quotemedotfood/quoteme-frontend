@@ -4,7 +4,7 @@
 import {
   LayoutDashboard, Users, Building2, UtensilsCrossed, Landmark, Tag, ShieldCheck,
   Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, Hotel, Store,
-  Handshake, MessageSquare, Carrot, Sparkles, Grape, FlaskConical,
+  Handshake, MessageSquare, Carrot, Search, Sparkles, Grape, FlaskConical,
   SlidersHorizontal, MessagesSquare, Utensils, History, Stethoscope,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -51,6 +51,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     key: 'corpus',
     label: 'Corpus',
     items: [
+      { icon: Search, label: 'Find a product', path: '/qm-admin/find-a-product' },
       { icon: ListChecks, label: 'Review queue', path: '/qm-admin/review-queue' },
       { icon: Wine, label: 'Drinks', path: '/qm-admin/beverages/wines', also: ['/qm-admin/beverages/data-summary'] },
       { icon: Carrot, label: 'Food', path: '/qm-admin/food', also: ['/qm-admin/cluster-labels'] },
