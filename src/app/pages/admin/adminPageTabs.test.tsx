@@ -6,7 +6,7 @@
 //   T5 Drinks: the list and the Data summary
 //   T6 Producers: producers (wine and liquor), companies, and duplicates
 //   T7 Catalog rules: ingestion rules, word lists, catalogs, and exclusions
-//   T8 Review queue: food, wine and liquor, and bottle photos
+//   T8 Review queue: food, wine and liquor, bottle photos, and asked for
 //   T4 Dashboard links go straight to a page, never through a redirect
 //
 // @vitest-environment jsdom
@@ -47,6 +47,7 @@ import { CatalogsPage, WordListsPage } from './QMAdminMatchingEngine';
 import { QMAdminKnowledgeGapFiller } from './QMAdminKnowledgeGapFiller';
 import { QMAdminWineMatches } from './QMAdminWineMatches';
 import { QMAdminBottleListPhotos } from './QMAdminBottleListPhotos';
+import { QMAdminWineAsks } from './QMAdminWineAsks';
 import { QMAdminDashboard } from './QMAdminDashboard';
 
 afterEach(cleanup);
@@ -74,6 +75,7 @@ const CASES: Array<[string, string, AdminPageTab[], Tabbed]> = [
   ['T8', 'Review queue', REVIEW_TABS, QMAdminKnowledgeGapFiller as Tabbed],
   ['T8', 'Review queue', REVIEW_TABS, QMAdminWineMatches as Tabbed],
   ['T8', 'Review queue', REVIEW_TABS, QMAdminBottleListPhotos as Tabbed],
+  ['T8', 'Review queue', REVIEW_TABS, QMAdminWineAsks as Tabbed],
 ];
 
 describe('admin pages that share a sidebar item', () => {
