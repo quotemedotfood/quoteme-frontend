@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState, useEffect, useCallback, Fragment } from 'react';
-import { Link } from 'react-router';
-import { Check, Shuffle, X, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { ArrowDown, ArrowUp, Check, Shuffle, X, Search } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
 import {
@@ -47,6 +47,18 @@ import { colorLabel } from './_beverageLabels';
 const PER_PAGE = 50;
 const RELINK_SEARCH_DEBOUNCE_MS = 300;
 
+// Moose 2026-12-22: filter by wine or liquor. The values are the server's
+// beverage kinds; "spirit" is what the page calls liquor.
+const KIND_FILTERS: Array<{ value: string; label: string }> = [
+  { value: '', label: 'All drinks' },
+  { value: 'wine', label: 'Wine' },
+  { value: 'spirit', label: 'Liquor' },
+  { value: 'beer', label: 'Beer' },
+  { value: 'sake', label: 'Sake' },
+  { value: 'cider', label: 'Cider' },
+  { value: 'other', label: 'Other' },
+];
+
 const STATUS_TABS: Array<{ value: WineMatchStatus; label: string }> = [
   { value: 'pending', label: 'Pending' },
   { value: 'approved', label: 'Approved' },
@@ -83,6 +95,11 @@ export function sourceSummary(s: WineMatchSubmission): { line: string; detail: s
 
 export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
   const [status, setStatus] = useState<WineMatchStatus>('pending');
+  const [kind, setKind] = useState('');
+  const [dir, setDir] = useState<'asc' | 'desc'>('desc');
+  // ?beverage=<id>: a drink's "Needs review" badge opens on its own matches.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const beverageId = searchParams.get('beverage') || '';
   const [rows, setRows] = useState<WineMatchSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +117,10 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await getWineMatchSubmissions({ status, page, per_page: PER_PAGE });
+    const res = await getWineMatchSubmissions({
+      status, page, per_page: PER_PAGE, dir,
+      kind: kind || undefined, beverage_id: beverageId || undefined,
+    });
     if (res.data) {
       setRows(res.data.rows);
       setMeta({
@@ -114,7 +134,7 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
       setError(res.error || 'Failed to load');
     }
     setLoading(false);
-  }, [status, page]);
+  }, [status, page, dir, kind, beverageId]);
 
   useEffect(() => {
     load();
@@ -193,6 +213,23 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
             {t.label}
           </button>
         ))}
+        <select
+          value={kind}
+          onChange={(e) => { setKind(e.target.value); setPage(1); setRelinkFor(null); }}
+          aria-label="Kind of drink"
+          className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white text-[#4F4F4F]"
+        >
+          {KIND_FILTERS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+        </select>
+        {beverageId && (
+          <button
+            type="button"
+            onClick={() => { setSearchParams({}); setPage(1); setRelinkFor(null); }}
+            className="px-3 py-1.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200"
+          >
+            Only one drink. Show all
+          </button>
+        )}
         <span className="text-xs text-gray-400 ml-2" data-testid="wine-match-count">
           {meta.total_count} {pendingView ? 'waiting' : 'matches'}
         </span>
@@ -208,7 +245,15 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
             <Table>
               <TableHeader>
                 <TableRow className="bg-gray-50">
-                  <TableHead>Submitted</TableHead>
+                  <TableHead aria-sort={dir === 'asc' ? 'ascending' : 'descending'}>
+                    <button
+                      type="button"
+                      className="flex items-center gap-1"
+                      onClick={() => { setDir(dir === 'asc' ? 'desc' : 'asc'); setPage(1); }}
+                    >
+                      Submitted {dir === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+                    </button>
+                  </TableHead>
                   <TableHead>The row said</TableHead>
                   <TableHead>Linked to</TableHead>
                   <TableHead>Why it was flagged</TableHead>

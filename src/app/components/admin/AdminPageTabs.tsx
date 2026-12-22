@@ -24,12 +24,13 @@ export const MEP_TABS: AdminPageTab[] = [
   { label: 'Intros', to: '/qm-admin/meps/intros' },
 ];
 
-// Everything waiting for a person. "Asked for, not carried" (what shoppers
-// asked a store for and it does not have) joins once those asks are saved.
+// Everything waiting for a person, and what shoppers asked a store for that
+// it does not have.
 export const REVIEW_TABS: AdminPageTab[] = [
   { label: 'Food', to: '/qm-admin/review-queue' },
   { label: 'Wine and liquor', to: '/qm-admin/review-queue/wine-and-liquor' },
   { label: 'Bottle photos', to: '/qm-admin/review-queue/bottle-photos' },
+  { label: 'Asked for, not carried', to: '/qm-admin/review-queue/asked-for' },
 ];
 
 export const DRINK_TABS: AdminPageTab[] = [

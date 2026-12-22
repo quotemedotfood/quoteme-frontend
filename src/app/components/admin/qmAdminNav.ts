@@ -114,7 +114,7 @@ export const ADMIN_MOVED: Record<string, string> = {
   'bottle-list-photos': '/qm-admin/review-queue/bottle-photos',
   'brand-rules': '/qm-admin/catalog-rules',
   'data-summary': '/qm-admin/beverages/data-summary',
-  // Retired (Moose 2026-12-21).
+  // Removed in #538 (2026-12-21). Moose's yes is Questions #32.
   'conference-command': '/qm-admin',
   'sentry-test': '/qm-admin',
 };

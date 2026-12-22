@@ -4246,12 +4246,19 @@ export async function getWineMatchSubmissions(query: {
   status?: WineMatchStatus;
   page: number;
   per_page: number;
+  /** A beverage kind: 'wine', 'spirit' (liquor), and the rest. */
+  kind?: string;
+  beverage_id?: string;
+  dir?: 'asc' | 'desc';
 }): Promise<ApiResponse<WineMatchSubmissionsPage>> {
   const params = new URLSearchParams({
     status: query.status || 'pending',
     page: String(query.page),
     per_page: String(query.per_page),
   });
+  if (query.kind) params.set('kind', query.kind);
+  if (query.beverage_id) params.set('beverage_id', query.beverage_id);
+  if (query.dir) params.set('dir', query.dir);
   return fetchWithAuth(`/api/v1/admin/wine_match_submissions?${params.toString()}`);
 }
 
@@ -4281,6 +4288,58 @@ export async function rejectWineMatch(id: string, reviewNotes?: string): Promise
     method: 'POST',
     body: JSON.stringify(reviewNotes ? { review_notes: reviewNotes } : {}),
   });
+}
+
+// ============= ASKED FOR, NOT CARRIED (Review queue, Moose 2026-12-18) =============
+//
+// Wines shoppers asked a store for that it does not carry. Read only. Server:
+// QuoteMe Api::V1::Admin::WineAsksController. WRITER of the rows:
+// Pairme::WineAskLog. READER: QMAdminWineAsks.
+
+export type WineAskOutcome = 'not_carried' | 'producer_only';
+export type WineAskSort = 'count' | 'last_seen' | 'first_seen' | 'store' | 'wine';
+
+export interface WineAsk {
+  id: string;
+  asked: { producer?: string | null; cuvee?: string | null; grape?: string | null; place?: string | null };
+  outcome: WineAskOutcome | string;
+  count: number;
+  first_seen: string | null;
+  last_seen: string | null;
+  /** By id. Null when the store is gone. */
+  store: { id: string; name: string } | null;
+  /** The corpus wine, when the ask reads as exactly one. */
+  beverage: { id: string; name: string; kind: string; brand: { id: string; name: string } | null } | null;
+}
+
+export interface WineAsksPage {
+  rows: WineAsk[];
+  /** Every store with an open ask. */
+  stores: Array<{ id: string; name: string }>;
+  page: number;
+  per_page: number;
+  total_count: number;
+  total_pages: number;
+}
+
+/** GET /api/v1/admin/wine_asks */
+export async function getWineAsks(query: {
+  page: number;
+  per_page: number;
+  sort: WineAskSort;
+  dir: 'asc' | 'desc';
+  outcome?: WineAskOutcome;
+  store_id?: string;
+}): Promise<ApiResponse<WineAsksPage>> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    per_page: String(query.per_page),
+    sort: query.sort,
+    dir: query.dir,
+  });
+  if (query.outcome) params.set('outcome', query.outcome);
+  if (query.store_id) params.set('store_id', query.store_id);
+  return fetchWithAuth(`/api/v1/admin/wine_asks?${params.toString()}`);
 }
 
 // ============= MENU AND WINE LIST UPLOADS (QM admin restaurant page) =============
