@@ -4073,7 +4073,7 @@ export interface ProductFindDistributorItem {
   name: string;
   size: string | null;
 }
-type SluggedPlace = { slug: string; city: string | null; state: string | null };
+type SluggedPlace = { id: string; slug: string; city: string | null; state: string | null };
 export interface ProductFindAnswer {
   read_as: Record<string, string[]>;
   stores: Array<ProductFindPlace<ProductFindStoreItem> & SluggedPlace>;

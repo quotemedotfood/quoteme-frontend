@@ -10,6 +10,7 @@
 //   P6 a slow answer never shows under a newer search
 //   P7 a failed search says so and can be run again
 //   P8 says plainly when nobody carries it
+//   P9 every place's name opens its own admin page, by id
 //
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -26,14 +27,14 @@ const EMPTY = { read_as: {}, stores: [], restaurants: [], distributors: [], capp
 const FULL = {
   ...EMPTY,
   stores: [{
-    slug: 'oak-street', name: 'Oak Street Wine', city: 'Denver', state: 'CO', count: 12,
+    id: 'store-1', slug: 'oak-street', name: 'Oak Street Wine', city: 'Denver', state: 'CO', count: 12,
     items: [
       { id: 's1', name: 'Example Rum 80', size: '750 ml', shown_price_cents: 2999 },
       { id: 's2', name: 'Example Rum 160', size: '1 L', shown_price_cents: 4000, sale: { shown_price_cents: 3500, label: null } },
     ],
   }],
   restaurants: [{
-    slug: 'the-elm', name: 'The Elm', city: null, state: null, count: 1,
+    id: 'rest-1', slug: 'the-elm', name: 'The Elm', city: null, state: null, count: 1,
     items: [{ id: 'r1', name: 'Example Red', vintage: '2021', glass_cents: 1400, bottle_cents: 5600 }],
   }],
   distributors: [{ id: 'd1', name: 'Example Imports', count: 1, items: [{ id: 'p1', name: 'Example Rum 80', size: '750 ml', shown_price_cents: 1111 }] }],
@@ -120,5 +121,16 @@ describe('Find a product', () => {
     open('/qm-admin/find-a-product?q=nothing');
     await screen.findByRole('status');
     for (const line of ['No live store carries it.', 'No live restaurant lists it.', 'No distributor sells it.']) expect(screen.getByText(line)).toBeTruthy();
+  });
+
+  it('P9 links each place to its own admin page', async () => {
+    find.mockResolvedValue({ data: FULL });
+    open('/qm-admin/find-a-product?q=example');
+    await screen.findByRole('status');
+    expect(screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Oak Street Wine', '/qm-admin/retail-locations/store-1'],
+      ['The Elm', '/qm-admin/restaurants/rest-1'],
+      ['Example Imports', '/qm-admin/distributors/d1'],
+    ]);
   });
 });
