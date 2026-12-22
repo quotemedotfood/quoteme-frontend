@@ -99,9 +99,11 @@ describe('admin pages that share a sidebar item', () => {
 
   it('T4 the Dashboard never links to an address that moved', async () => {
     render(<MemoryRouter><QMAdminDashboard /></MemoryRouter>);
-    await screen.findByText('Unassociated Reps');
+    // CHANGED 2026-12-22: the distributor cards came off the Dashboard (Moose's
+    // approved sheet, 12-21), so it waits for the signups line and the store map.
+    await screen.findByText('New signups, last 7 days');
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href')!.split('?')[0]);
-    expect(hrefs.length).toBeGreaterThanOrEqual(4);
+    expect(hrefs).toEqual(expect.arrayContaining(['/qm-admin/users/new', '/qm-admin/retail-locations/map']));
     expect(hrefs.filter((x) => x.replace('/qm-admin/', '') in ADMIN_MOVED)).toEqual([]);
   });
 });

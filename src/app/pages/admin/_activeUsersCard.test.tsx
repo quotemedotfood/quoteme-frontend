@@ -12,6 +12,7 @@ import { MemoryRouter } from 'react-router';
 
 const m = vi.hoisted(() => ({
   getAdminActiveUsers: vi.fn(), getAdminStats: vi.fn(), getAdminHealth: vi.fn(), getAdminHealthHistory: vi.fn(),
+  getAdminTodayNumbers: vi.fn(), getAdminRetailMap: vi.fn(),
 }));
 vi.mock('../../services/adminApi', () => m);
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { first_name: 'Pat' } }) }));
@@ -68,6 +69,8 @@ describe('ActiveUsersCard', () => {
     m.getAdminStats.mockResolvedValue({ error: 'Stats failed' });
     m.getAdminHealth.mockResolvedValue({ error: 'x' });
     m.getAdminHealthHistory.mockResolvedValue({ error: 'x' });
+    m.getAdminTodayNumbers.mockResolvedValue({ error: 'x' });
+    m.getAdminRetailMap.mockResolvedValue({ error: 'x' });
     render(<MemoryRouter><QMAdminDashboard /></MemoryRouter>);
     expect(await screen.findByText('Stats failed')).toBeTruthy();
     expect(await screen.findByLabelText('Today: 4')).toBeTruthy();

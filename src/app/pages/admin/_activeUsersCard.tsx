@@ -34,7 +34,7 @@ export function ActiveUsersCard() {
   }, []);
 
   return (
-    <section className="bg-white border border-gray-200 rounded-xl p-5 mt-4" style={FONT} aria-label="Users">
+    <section className="bg-white border border-gray-200 rounded-xl p-5" style={FONT} aria-label="Users">
       <h2 className="text-sm font-bold text-[#2A2A2A]">Users</h2>
       <p className="text-xs text-[#4F4F4F] mb-3">
         People who reached the wine page, at a store or a restaurant. Each person counts once.
