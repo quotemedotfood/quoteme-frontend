@@ -36,7 +36,7 @@ vi.mock('../services/adminApi', async (orig) => ({
 import { QMAdminLayout } from './QMAdminLayout';
 import { AdminMoved, BrandsMoved, MatchingMoved } from './admin/AdminMoved';
 import { ADMIN_MOVED, ADMIN_NAV, brandsMovedTo, matchingMovedTo, MATCHING_TAB_MOVED, navItemActive } from './admin/qmAdminNav';
-import { USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, QUOTING_RULE_TABS } from './admin/AdminPageTabs';
+import { USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS, QUOTING_RULE_TABS } from './admin/AdminPageTabs';
 import { router } from '../routes';
 
 afterEach(() => { cleanup(); h.user = { role: 'quoteme_admin' }; h.diagnostics.mockReset(); });
@@ -81,6 +81,7 @@ describe('QMAdminLayout: the approved sidebar', () => {
     expect(labels('home')).toEqual(['Dashboard', 'Feedback']);
     expect(labels('accounts')).toEqual(['Users', 'Distributors', 'Restaurants', 'Groups', 'Hotels', 'Retail', 'MEPs']);
     expect(labels('corpus')).toEqual(expect.arrayContaining(['Drinks', 'Food', 'Producers', 'Tasting profiles', 'Kinds', 'Test a search']));
+    expect(labels('catalog-rules')).toEqual(['Catalog rules']);
     expect(labels('team')).toEqual(['Status Board']);
     for (const gone of ['Signups', 'Unassociated', 'Chefs', 'Sticker codes', 'Matching', 'Cluster Labels', 'Brands', 'Wine producers', 'Data summary', 'Command', 'Health']) {
       expect(screen.queryByRole('link', { name: gone })).toBeNull();
@@ -125,6 +126,7 @@ describe('QMAdminLayout: the approved sidebar', () => {
     ['/qm-admin/cluster-labels', 'Food'],
     ['/qm-admin/quoting/synonyms', 'Rules'],
     ['/qm-admin/beverages/data-summary', 'Drinks'],
+    ['/qm-admin/catalog-rules/catalogs', 'Catalog rules'],
     ['/qm-admin/producers/duplicates', 'Producers'],
     ['/qm-admin/brands/b1', 'Producers'],
   ])('S4 lights one item: %s is %s', (path, label) => {
@@ -161,7 +163,7 @@ describe('QM admin addresses', () => {
   it('S6 every sidebar link and tab is a real page', () => {
     const targets = [
       ...ADMIN_NAV.flatMap((s) => s.items.map((i) => i.path)),
-      ...[USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, QUOTING_RULE_TABS].flat().map((t) => t.to),
+      ...[USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS, QUOTING_RULE_TABS].flat().map((t) => t.to),
     ].filter((p) => p !== '/qm-admin');
     expect(targets.filter((p) => !isRealPage(p))).toEqual([]);
     // The control: an address nobody made is the 404.

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
 import { Search, Plus, ArrowUpDown, ArrowUp, ArrowDown, UserCheck, Download } from 'lucide-react';
 import { Input } from '../../components/ui/input';
@@ -19,12 +19,6 @@ import {
 } from '../../components/ui/sheet';
 import { getAdminDistributors, createDistributor, downloadDistributorExport, AdminDistributor } from '../../services/adminApi';
 import { handleImpersonate } from '../../utils/impersonate';
-import SubcategoryExclusionDrawer from '../../components/SubcategoryExclusionDrawer';
-import {
-  getAdminSubcategoryExclusions,
-  updateAdminSubcategoryExclusions,
-  SubcategoryExclusionsResponse,
-} from '../../services/api';
 import { AdminEmptyState } from './_adminEmptyState';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
@@ -47,23 +41,10 @@ export function QMAdminDistributors() {
   const [newAdminLastName, setNewAdminLastName] = useState('');
   const [creating, setCreating] = useState(false);
   const [impersonating, setImpersonating] = useState<string | null>(null);
-  const [exclusionDrawerOpen, setExclusionDrawerOpen] = useState(false);
-  const [exclusionDistributorId, setExclusionDistributorId] = useState<string | null>(null);
-  const [exclusionData, setExclusionData] = useState<SubcategoryExclusionsResponse | null>(null);
-  const [exclusionLoading, setExclusionLoading] = useState(false);
   const [exportDrawerOpen, setExportDrawerOpen] = useState(false);
   const [exportDistributor, setExportDistributor] = useState<AdminDistributor | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-
-  const loadExclusions = useCallback(async (distributorId: string) => {
-    setExclusionDistributorId(distributorId);
-    setExclusionLoading(true);
-    setExclusionDrawerOpen(true);
-    const res = await getAdminSubcategoryExclusions(distributorId);
-    if (res.data) setExclusionData(res.data);
-    setExclusionLoading(false);
-  }, []);
 
   const handleExport = async (type: 'catalog' | 'quotes' | 'reps') => {
     if (!exportDistributor) return;
@@ -76,12 +57,6 @@ export function QMAdminDistributors() {
     }
     setExporting(null);
   };
-
-  const saveExclusions = useCallback(async (actions: { confirm?: string[]; exclude?: string[]; include?: string[]; confirm_all?: boolean }) => {
-    if (!exclusionDistributorId) return;
-    const res = await updateAdminSubcategoryExclusions(exclusionDistributorId, actions);
-    if (res.data) setExclusionData(res.data);
-  }, [exclusionDistributorId]);
 
   useEffect(() => {
     loadDistributors();
@@ -316,13 +291,6 @@ export function QMAdminDistributors() {
                         >
                           <Download size={13} />
                         </button>
-                        <button
-                          onClick={() => loadExclusions(d.id)}
-                          className="text-xs px-2 py-1 border border-gray-300 rounded hover:bg-gray-50"
-                          aria-label={`Subcategory exclusions for ${d.name}`}
-                        >
-                          Subcategory Exclusions
-                        </button>
                         {d.admin_user_id ? (
                           <Button
                             variant="ghost"
@@ -348,14 +316,6 @@ export function QMAdminDistributors() {
           </div>
         </div>
       )}
-
-      <SubcategoryExclusionDrawer
-        isOpen={exclusionDrawerOpen}
-        onClose={() => { setExclusionDrawerOpen(false); setExclusionDistributorId(null); }}
-        data={exclusionData}
-        onSave={saveExclusions}
-        loading={exclusionLoading}
-      />
 
       {/* Export Drawer */}
       <Sheet open={exportDrawerOpen} onOpenChange={setExportDrawerOpen}>

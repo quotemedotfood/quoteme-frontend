@@ -58,7 +58,7 @@ import {
   type AdminCatalogStats,
   type AdminCatalogProductsResponse,
 } from '../../services/adminApi';
-import { AdminPageTabs, QUOTING_RULE_TABS } from '../../components/admin/AdminPageTabs';
+import { AdminPageTabs, CATALOG_RULE_TABS, QUOTING_RULE_TABS } from '../../components/admin/AdminPageTabs';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
 
@@ -1698,6 +1698,7 @@ export function CatalogsTab() {
   const urlCategory = searchParams.get('category') || '';
 
   const [catalogs, setCatalogs] = useState<DiagnosticCatalog[]>([]);
+  const [catalogsError, setCatalogsError] = useState<string | null>(null);
   const [selectedCatalogId, setSelectedCatalogId] = useState(urlCatalogId);
   const [stats, setStats] = useState<AdminCatalogStats | null>(null);
   const [products, setProducts] = useState<AdminCatalogProductsResponse | null>(null);
@@ -1726,6 +1727,8 @@ export function CatalogsTab() {
           const active = res.data.catalogs.find((c: any) => c.status === 'active') || res.data.catalogs[0];
           setSelectedCatalogId(active.id);
         }
+      } else if (res.error) {
+        setCatalogsError(res.error);
       }
     });
   }, []);
@@ -1748,16 +1751,20 @@ export function CatalogsTab() {
   };
 
   useEffect(() => {
-    if (selectedCatalogId) {
-      loadStats(selectedCatalogId);
-      setPage(1);
-      setFilterCat('');
-      setFilterBrand('');
-      setSearch('');
-      setSearchInput('');
-      setSelected(new Set());
-    }
+    if (selectedCatalogId) loadStats(selectedCatalogId);
   }, [selectedCatalogId]);
+
+  // A person choosing another catalog starts clean. A link's own brand and
+  // category (from Ingestion rules) stay, because no one chose a catalog yet.
+  const chooseCatalog = (id: string) => {
+    setSelectedCatalogId(id);
+    setPage(1);
+    setFilterCat('');
+    setFilterBrand('');
+    setSearch('');
+    setSearchInput('');
+    setSelected(new Set());
+  };
 
   useEffect(() => { loadProducts(); }, [selectedCatalogId, page, filterCat, filterBrand, search]);
   useEffect(() => { setSelected(new Set()); }, [page, filterCat, filterBrand, search]);
@@ -1858,7 +1865,8 @@ export function CatalogsTab() {
         <label className="text-xs text-gray-500 block mb-1">Select Catalog</label>
         <select
           value={selectedCatalogId}
-          onChange={e => setSelectedCatalogId(e.target.value)}
+          onChange={e => chooseCatalog(e.target.value)}
+          aria-label="Select Catalog"
           className="text-sm border border-gray-300 rounded-lg px-3 py-2 w-full max-w-md focus:outline-none focus:ring-2 focus:ring-[#A5CFDD]"
         >
           <option value="">Choose a catalog...</option>
@@ -1868,6 +1876,7 @@ export function CatalogsTab() {
             </option>
           ))}
         </select>
+        {catalogsError && <p role="alert" className="text-sm text-red-500 mt-2">The catalog list did not load: {catalogsError}</p>}
       </div>
 
       {loading && <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>}
@@ -2229,8 +2238,9 @@ export const QuotingTrainingPage = () => <AdminPage title="Training Chat"><Train
 export const QuotingConceptsPage = () => <AdminPage title="Menu Concepts"><ConceptsTab /></AdminPage>;
 export const QuotingChangeLogPage = () => <AdminPage title="Change Log"><ChangeLogTab /></AdminPage>;
 export const QuotingDiagnosePage = () => <AdminPage title="Diagnose"><DiagnoseTab /></AdminPage>;
-export const CatalogsPage = () => <AdminPage title="Catalogs"><CatalogsTab /></AdminPage>;
-export const WordListsPage = () => <AdminPage title="Corpus Intelligence"><ExclusionRulesPanel /></AdminPage>;
+const catalogRuleTabs = <AdminPageTabs tabs={CATALOG_RULE_TABS} label="Catalog rules" />;
+export const CatalogsPage = () => <AdminPage title="Catalog rules" tabs={catalogRuleTabs}><CatalogsTab /></AdminPage>;
+export const WordListsPage = () => <AdminPage title="Catalog rules" tabs={catalogRuleTabs}><ExclusionRulesPanel /></AdminPage>;
 export const FoodPage = () => <AdminPage title="Food"><ClusterListTab /></AdminPage>;
 export const TastingProfilesPage = () => <AdminPage title="Tasting profiles"><TastingProfilesTab /></AdminPage>;
 export const KindsPage = () => <AdminPage title="Kinds"><WineKindsTab /></AdminPage>;

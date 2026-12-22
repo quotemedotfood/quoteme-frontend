@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { RefreshCw, Pencil, Trash2, Plus, Search, PlayCircle, Zap } from 'lucide-react';
@@ -150,7 +151,7 @@ function AddRuleModal({ onClose, onSaved }: AddRuleModalProps) {
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
-export function QMAdminBrandRules() {
+export function QMAdminBrandRules({ tabs }: { tabs?: ReactNode } = {}) {
   const navigate = useNavigate();
   const [rules, setRules] = useState<BrandRule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -285,7 +286,7 @@ export function QMAdminBrandRules() {
             className="text-2xl font-bold text-[#2A2A2A]"
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
-            Ingestion Rules
+            Catalog rules
           </h1>
           <p className="text-sm text-[#4F4F4F] mt-1">
             {lockCount} lock{lockCount !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; {biasCount} bias{biasCount !== 1 ? 'es' : ''}
@@ -329,6 +330,8 @@ export function QMAdminBrandRules() {
           </Button>
         </div>
       </div>
+
+      {tabs}
 
       {/* Audit result card */}
       {auditResult && (
@@ -544,7 +547,7 @@ export function QMAdminBrandRules() {
                               key={cat}
                               onClick={() => navigate(`/qm-admin/catalog-rules/catalogs?brand=${encodeURIComponent(rule.brand_name)}&category=${encodeURIComponent(cat)}`)}
                               className={`px-1.5 py-0.5 rounded text-xs cursor-pointer hover:ring-2 hover:ring-[#7FAEC2] hover:ring-offset-1 transition-all ${categoryBadgeClass(cat)}`}
-                              title={`View ${rule.brand_name} ${cat} products in Matching Engine`}
+                              title={`View ${rule.brand_name} ${cat} products in Catalogs`}
                             >
                               {cat} ({count})
                             </button>

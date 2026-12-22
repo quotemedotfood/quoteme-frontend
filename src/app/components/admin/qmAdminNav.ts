@@ -4,11 +4,11 @@
 //
 // Still listed on their own until their merge ships, so no page is ever
 // unreachable: Gap Filler, Review matches and Bottle list photos (one Review
-// queue), and the three pages under Catalog rules (one page).
+// queue).
 import {
-  LayoutDashboard, Users, Building2, UtensilsCrossed, Landmark, Tag, ShieldCheck, Layers,
+  LayoutDashboard, Users, Building2, UtensilsCrossed, Landmark, Tag, ShieldCheck,
   BrainCircuit, Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, Hotel, Store,
-  Handshake, MessageSquare, Camera, Carrot, Sparkles, Grape, FlaskConical, ListTree,
+  Handshake, MessageSquare, Camera, Carrot, Sparkles, Grape, FlaskConical,
   SlidersHorizontal, MessagesSquare, Utensils, History, Stethoscope,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -69,11 +69,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
   {
     key: 'catalog-rules',
     label: 'Catalog rules',
-    items: [
-      { icon: ShieldCheck, label: 'Ingestion Rules', path: '/qm-admin/brand-rules' },
-      { icon: ListTree, label: 'Corpus Intelligence', path: '/qm-admin/catalog-rules/word-lists' },
-      { icon: Layers, label: 'Catalogs', path: '/qm-admin/catalog-rules/catalogs' },
-    ],
+    items: [{ icon: ShieldCheck, label: 'Catalog rules', path: '/qm-admin/catalog-rules' }],
   },
   {
     key: 'loads',
@@ -117,6 +113,7 @@ export const ADMIN_MOVED: Record<string, string> = {
   'product-pipeline': '/qm-admin/status-board',
   health: '/qm-admin',
   'wine-producers': '/qm-admin/producers',
+  'brand-rules': '/qm-admin/catalog-rules',
   'data-summary': '/qm-admin/beverages/data-summary',
   // Retired (Moose 2026-12-21).
   'conference-command': '/qm-admin',

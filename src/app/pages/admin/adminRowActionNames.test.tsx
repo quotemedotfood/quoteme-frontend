@@ -51,8 +51,8 @@ const NAMED_ROW_ACTIONS: Array<{ file: string; handler: string; carries: RegExp;
     what: 'revert names the field it reverts',
   },
   {
-    file: 'QMAdminDistributors.tsx',
-    handler: 'loadExclusions(d.id)',
+    file: 'QMAdminDistributorExclusions.tsx',
+    handler: 'loadExclusions(d)',
     carries: /aria-label=\{`Subcategory exclusions for \$\{d\.name\}`\}/,
     what: 'exclusions names the distributor',
   },

@@ -5,6 +5,7 @@
 //   T3 MEPs: the list and the intros
 //   T5 Drinks: the list and the Data summary
 //   T6 Producers: producers (wine and liquor), companies, and duplicates
+//   T7 Catalog rules: ingestion rules, word lists, catalogs, and exclusions
 //   T4 Dashboard links go straight to a page, never through a redirect
 //
 // @vitest-environment jsdom
@@ -23,7 +24,7 @@ vi.mock('../../services/adminApi', async (orig) => {
   };
 });
 
-import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, type AdminPageTab } from '../../components/admin/AdminPageTabs';
+import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS, type AdminPageTab } from '../../components/admin/AdminPageTabs';
 import { ADMIN_MOVED } from '../../components/admin/qmAdminNav';
 import { QMAdminUsers } from './QMAdminUsers';
 import { QMAdminSignups } from './QMAdminSignups';
@@ -39,6 +40,9 @@ import { QMAdminDataSummary } from './QMAdminDataSummary';
 import { QMAdminWineProducers } from './QMAdminWineProducers';
 import { QMAdminBrands } from './QMAdminBrands';
 import { QMAdminProducerDuplicates } from './QMAdminProducerDuplicates';
+import { QMAdminBrandRules } from './QMAdminBrandRules';
+import { QMAdminDistributorExclusions } from './QMAdminDistributorExclusions';
+import { CatalogsPage, WordListsPage } from './QMAdminMatchingEngine';
 import { QMAdminDashboard } from './QMAdminDashboard';
 
 afterEach(cleanup);
@@ -59,6 +63,10 @@ const CASES: Array<[string, string, AdminPageTab[], Tabbed]> = [
   ['T6', 'Producers', PRODUCER_TABS, QMAdminWineProducers as Tabbed],
   ['T6', 'Producers', PRODUCER_TABS, QMAdminBrands as Tabbed],
   ['T6', 'Producers', PRODUCER_TABS, QMAdminProducerDuplicates as Tabbed],
+  ['T7', 'Catalog rules', CATALOG_RULE_TABS, QMAdminBrandRules as Tabbed],
+  ['T7', 'Catalog rules', CATALOG_RULE_TABS, WordListsPage as Tabbed],
+  ['T7', 'Catalog rules', CATALOG_RULE_TABS, CatalogsPage as Tabbed],
+  ['T7', 'Catalog rules', CATALOG_RULE_TABS, QMAdminDistributorExclusions as Tabbed],
 ];
 
 describe('admin pages that share a sidebar item', () => {
