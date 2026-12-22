@@ -235,5 +235,9 @@ describe('BrandDuplicatesTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(tiles()).toHaveLength(2);
     expect(screen.queryByText(/ selected$/)).toBeNull();
+    // Coming back does not bring the old ticks back either.
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(tiles()).toHaveLength(GROUPS_PER_PAGE);
+    expect(screen.queryByText(/ selected$/)).toBeNull();
   });
 });
