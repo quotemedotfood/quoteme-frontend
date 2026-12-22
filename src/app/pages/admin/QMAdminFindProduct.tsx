@@ -66,7 +66,7 @@ function Answer({ q, answer }: { q: string; answer: ProductFindAnswer }) {
   return (
     <>
       <p role="status" className="text-sm text-[#2A2A2A] mb-1">
-        “{q}” is at {plural(stores.length, 'store', 'stores')}, {plural(restaurants.length, 'restaurant', 'restaurants')},
+        {spelled.length > 0 ? 'Found' : `“${q}” is`} at {plural(stores.length, 'store', 'stores')}, {plural(restaurants.length, 'restaurant', 'restaurants')},
         {' '}and {plural(distributors.length, 'distributor', 'distributors')}.
       </p>
       {spelled.map(([typed, words]) => (

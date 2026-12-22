@@ -82,6 +82,7 @@ describe('Find a product', () => {
     find.mockResolvedValue({ data: { ...FULL, read_as: { exmaple: ['example'] } } });
     open('/qm-admin/find-a-product?q=exmaple');
     expect(await screen.findByText('Nothing is spelled “exmaple”. Showing results for “example”.')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Found at 1 store, 1 restaurant, and 1 distributor.');
   });
 
   it('P5 says how many more a place carries, and when some were not read', async () => {
