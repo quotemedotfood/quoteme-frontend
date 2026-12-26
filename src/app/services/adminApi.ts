@@ -4291,14 +4291,11 @@ export async function getWineMatchSubmissions(query: {
   status?: WineMatchStatus;
   page: number;
   per_page: number;
-  /** One drink's items only. */
-  beverage_id?: string;
 }): Promise<ApiResponse<WineMatchSubmissionsPage>> {
   const params = new URLSearchParams({
     status: query.status || 'pending',
     page: String(query.page),
     per_page: String(query.per_page),
-    ...(query.beverage_id ? { beverage_id: query.beverage_id } : {}),
   });
   return fetchWithAuth(`/api/v1/admin/wine_match_submissions?${params.toString()}`);
 }

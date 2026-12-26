@@ -9,7 +9,6 @@
 //   P8 Drinks opens filtered to this producer
 //   B1 the drink page: producer, stores with a count, and the review link to this drink
 //   B2 last paired: when, with what, where, and never a claim about unsaved ones
-//   R1 the Review queue asks for one drink, and never shows another's items
 //
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach, beforeEach, describe } from 'vitest';
@@ -18,13 +17,12 @@ import { MemoryRouter, Routes, Route, Link } from 'react-router';
 
 const m = vi.hoisted(() => ({
   getAdminBrand: vi.fn(), getAdminBeverages: vi.fn(), inviteAdminUser: vi.fn(),
-  getAdminBeverage: vi.fn(), getWineMatchSubmissions: vi.fn(),
+  getAdminBeverage: vi.fn(),
 }));
 vi.mock('../../services/adminApi', async (orig) => ({ ...(await orig<Record<string, unknown>>()), ...m }));
 
 import { QMAdminBrandDetail } from './QMAdminBrandDetail';
 import { QMAdminBeverageDetail } from './QMAdminBeverageDetail';
-import { QMAdminWineMatches } from './QMAdminWineMatches';
 
 const store = {
   id: 'st1', slug: 'tb', name: 'Total Bev', city: 'Westminster', state: 'CO', status: 'active', drinks: 1,
@@ -59,7 +57,6 @@ const at = (path: string) => render(
     <Routes>
       <Route path="/qm-admin/brands/:id" element={<QMAdminBrandDetail />} />
       <Route path="/qm-admin/beverages/wines/:id" element={<QMAdminBeverageDetail />} />
-      <Route path="/qm-admin/review-queue/wine-and-liquor" element={<QMAdminWineMatches />} />
     </Routes>
   </MemoryRouter>,
 );
@@ -140,7 +137,7 @@ describe('the drink page', () => {
   it('B1 links its producer and its review item, and counts and lists its stores', async () => {
     at('/qm-admin/beverages/wines/b1');
     expect((await screen.findByTestId('beverage-producer')).getAttribute('href')).toBe('/qm-admin/brands/h2');
-    expect(screen.getByTestId('needs-review-badge').closest('a')!.getAttribute('href')).toBe('/qm-admin/review-queue/wine-and-liquor?drink=b1');
+    expect(screen.getByTestId('needs-review-badge').closest('a')!.getAttribute('href')).toBe('/qm-admin/review-queue/wine-and-liquor?beverage=b1');
     expect(screen.getByTestId('stores-card').textContent).toBe('1Stores carrying it');
     expect(href(screen.getByTestId('carried-store'), 'Total Bev')).toBe('/qm-admin/retail-locations/st1');
   });
@@ -155,18 +152,5 @@ describe('the drink page', () => {
     m.getAdminBeverage.mockResolvedValue(show({ last_paired: undefined }));
     at('/qm-admin/beverages/wines/b1');
     expect((await screen.findByTestId('last-paired')).textContent).toContain('Not available yet');
-  });
-});
-
-describe('the Review queue on one drink', () => {
-  const item = (id: string, bev: string) => ({ id, status: 'pending', submitted_at: '2026-12-01T00:00:00Z', source_data: { beverage_id: bev, reasons: [], raw: { wine_name: `row ${id}` } }, beverage: { id: bev, name: `Drink ${bev}`, brand: null, color: null } });
-  it('R1 asks for that drink only, and never shows another drink\'s items', async () => {
-    m.getWineMatchSubmissions.mockResolvedValue({ data: { rows: [item('m1', 'b1'), item('m2', 'zz')], page: 1, per_page: 50, total_count: 2, total_pages: 1 } });
-    at('/qm-admin/review-queue/wine-and-liquor?drink=b1');
-    await screen.findByTestId('wine-match-row-m1');
-    expect(m.getWineMatchSubmissions).toHaveBeenCalledWith(expect.objectContaining({ beverage_id: 'b1' }));
-    expect(screen.queryByTestId('wine-match-row-m2')).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Show everything waiting' }));
-    await screen.findByTestId('wine-match-row-m2');
   });
 });

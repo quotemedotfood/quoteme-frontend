@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState, useEffect, useCallback, Fragment } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { Check, Shuffle, X, Search } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -82,9 +82,6 @@ export function sourceSummary(s: WineMatchSubmission): { line: string; detail: s
 }
 
 export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
-  // ?drink=<beverage id>: one drink's items, from its Needs review link.
-  const [params] = useSearchParams();
-  const drink = params.get('drink') || '';
   const [status, setStatus] = useState<WineMatchStatus>('pending');
   const [rows, setRows] = useState<WineMatchSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,10 +100,9 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await getWineMatchSubmissions({ status, page, per_page: PER_PAGE, ...(drink ? { beverage_id: drink } : {}) });
+    const res = await getWineMatchSubmissions({ status, page, per_page: PER_PAGE });
     if (res.data) {
-      // Never another drink's items under this drink's link.
-      setRows(drink ? res.data.rows.filter((r) => (r.beverage?.id ?? r.source_data.beverage_id) === drink) : res.data.rows);
+      setRows(res.data.rows);
       setMeta({
         page: res.data.page,
         per_page: res.data.per_page,
@@ -118,7 +114,7 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
       setError(res.error || 'Failed to load');
     }
     setLoading(false);
-  }, [status, page, drink]);
+  }, [status, page]);
 
   useEffect(() => {
     load();
@@ -180,13 +176,6 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
         Links between a list row or catalog product and a beverage that were flagged when they were made.
         Approve keeps the link, Relink moves the row to another beverage, Reject unlinks it.
       </p>
-
-      {drink && (
-        <p className="text-sm text-[#2A2A2A] mb-4" data-testid="wine-match-one-drink">
-          Showing one drink{rows[0]?.beverage ? `, ${rows[0].beverage.name}` : ''}.{' '}
-          <Link to="/qm-admin/review-queue/wine-and-liquor" className="text-[#2F6F8A] hover:underline">Show everything waiting</Link>
-        </p>
-      )}
 
       <div className="flex flex-wrap items-center gap-2 mb-5" role="tablist" aria-label="Status">
         {STATUS_TABS.map((t) => (

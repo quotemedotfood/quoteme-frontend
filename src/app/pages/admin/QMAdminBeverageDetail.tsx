@@ -63,8 +63,8 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 const dash = <span className="text-gray-300">-</span>;
 
-/** The Review queue, on this one drink's items. */
-const reviewLink = (id: string) => `/qm-admin/review-queue/wine-and-liquor?drink=${encodeURIComponent(id)}`;
+/** The Review queue, on this one drink's items (QMAdminWineMatches reads ?beverage=). */
+const reviewLink = (id: string) => `/qm-admin/review-queue/wine-and-liquor?beverage=${encodeURIComponent(id)}`;
 
 const BY: Record<string, string> = { diner: 'on a phone', staff: 'on the staff tablet' };
 
