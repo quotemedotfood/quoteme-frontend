@@ -10,7 +10,7 @@
 //   S6 every sidebar link and every tab is a real route, not a redirect or 404
 //   S7 every address that worked before still works: a page, or a redirect to
 //      a real page, with its query kept
-//   S9 the old Brands address opens Companies, and ?tab=duplicates Duplicates
+//   S9 the old Brands address opens Producers, and ?tab=duplicates Duplicates
 //   S8 the bare Matching address opens Rules, not Training Chat
 //
 // @vitest-environment jsdom
@@ -195,8 +195,11 @@ describe('QM admin addresses', () => {
     expect(matchingMovedTo('?tab=catalogs&brand=Acme&category=dairy')).toBe('/qm-admin/catalog-rules/catalogs?brand=Acme&category=dairy');
   });
 
-  it('S9 sends the old Brands address to its companies, and its Duplicates link to Duplicates', () => {
-    expect(brandsMovedTo('')).toBe('/qm-admin/producers/companies');
+  // CHANGED 2026-12-22 (Moose dropped the Companies tab): held '/qm-admin/producers/companies'.
+  it('S9 sends the old Brands and Companies addresses to Producers, and its Duplicates link to Duplicates', () => {
+    expect(ADMIN_MOVED['producers/companies']).toBe('/qm-admin/producers');
+    expect(PRODUCER_TABS.map((t) => t.label)).toEqual(['Producers', 'Duplicates']);
+    expect(brandsMovedTo('')).toBe('/qm-admin/producers');
     expect(brandsMovedTo('?tab=duplicates')).toBe('/qm-admin/producers/duplicates');
   });
 

@@ -108,6 +108,7 @@ export const ADMIN_MOVED: Record<string, string> = {
   'product-pipeline': '/qm-admin/status-board',
   health: '/qm-admin',
   'wine-producers': '/qm-admin/producers',
+  'producers/companies': '/qm-admin/producers',
   'knowledge-gap-filler': '/qm-admin/review-queue',
   'knowledge-gaps': '/qm-admin/review-queue',
   'beverages/review-matches': '/qm-admin/review-queue/wine-and-liquor',
@@ -148,10 +149,10 @@ export function matchingMovedTo(search: string): string {
   return rest ? `${to}?${rest}` : to;
 }
 
-// The old Brands address: its Duplicates tab, or the companies it listed.
+// The old Brands address: its Duplicates tab, or the producers.
 export function brandsMovedTo(search: string): string {
   const params = new URLSearchParams(search);
-  const to = params.get('tab') === 'duplicates' ? '/qm-admin/producers/duplicates' : '/qm-admin/producers/companies';
+  const to = params.get('tab') === 'duplicates' ? '/qm-admin/producers/duplicates' : '/qm-admin/producers';
   params.delete('tab');
   const rest = params.toString();
   return rest ? `${to}?${rest}` : to;

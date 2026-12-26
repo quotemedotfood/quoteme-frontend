@@ -250,6 +250,7 @@ export function QMAdminBeverages({ tabs }: { tabs?: ReactNode } = {}) {
                   <TableHead>Grapes</TableHead>
                   <SortHead field="country" label="Country" />
                   <SortHead field="region" label="Region" />
+                  <TableHead className="text-right">Stores</TableHead>
                   <SortHead field="distributor_count" label="Distributors" className="text-right" />
                   <SortHead field="restaurant_count" label="Restaurants" className="text-right" />
                   <TableHead>Review</TableHead>
@@ -321,6 +322,7 @@ export function QMAdminBeverages({ tabs }: { tabs?: ReactNode } = {}) {
                       className={filterBox}
                     />
                   </TableHead>
+                  <TableHead className="py-2" />
                   <TableHead className="py-2">
                     <select
                       aria-label="Filter by distributor"
@@ -390,7 +392,11 @@ export function QMAdminBeverages({ tabs }: { tabs?: ReactNode } = {}) {
                       </Link>
                       {b.appellation && <div className="text-xs text-gray-400">{b.appellation}</div>}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-600">{b.brand?.name || <span className="text-gray-300">-</span>}</TableCell>
+                    <TableCell className="text-sm text-gray-600">
+                      {b.brand?.name ? (
+                        <Link to={`/qm-admin/brands/${b.brand.id}`} className="hover:text-[#7FAEC2] hover:underline" onClick={(e) => e.stopPropagation()}>{b.brand.name}</Link>
+                      ) : <span className="text-gray-300">-</span>}
+                    </TableCell>
                     <TableCell className="text-sm text-gray-600">{kindLabel(b.kind)}</TableCell>
                     <TableCell className="text-sm text-gray-600">{b.color ? colorLabel(b.color) : <span className="text-gray-300">-</span>}</TableCell>
                     <TableCell className="text-sm text-gray-600 max-w-[14rem] truncate" title={b.grapes.join(', ') || undefined}>
@@ -398,6 +404,7 @@ export function QMAdminBeverages({ tabs }: { tabs?: ReactNode } = {}) {
                     </TableCell>
                     <TableCell className="text-sm text-gray-600">{b.country || <span className="text-gray-300">-</span>}</TableCell>
                     <TableCell className="text-sm text-gray-600">{b.region || <span className="text-gray-300">-</span>}</TableCell>
+                    <TableCell className="text-sm text-right">{b.store_count ?? '-'}</TableCell>
                     <TableCell className="text-sm text-right">{b.distributor_count}</TableCell>
                     <TableCell className="text-sm text-right">{b.restaurant_count}</TableCell>
                     <TableCell>{b.needs_review ? <NeedsReviewBadge /> : <span className="text-gray-300">-</span>}</TableCell>

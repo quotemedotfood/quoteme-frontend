@@ -12,7 +12,10 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('../../services/adminApi', () => m);
 
-import { QMAdminWineProducers } from './QMAdminWineProducers';
+import { MemoryRouter } from 'react-router';
+import { QMAdminWineProducers as Page } from './QMAdminWineProducers';
+
+const QMAdminWineProducers = () => <MemoryRouter><Page /></MemoryRouter>;
 
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
@@ -58,7 +61,36 @@ describe('QMAdminWineProducers', () => {
     m.getAdminWineProducers.mockResolvedValue(page([row('Barefoot')]));
     render(<QMAdminWineProducers />);
     await screen.findByTestId('wine-producers');
-    fireEvent.click(screen.getByRole('button', { name: 'Everywhere' }));
-    await waitFor(() => expect(m.getAdminWineProducers).toHaveBeenLastCalledWith({ q: '', everywhere: 'yes', page: 1 }));
+    // CHANGED 2026-12-22 (Moose: every column sorts or filters): held a row of buttons, and no sort sent.
+    fireEvent.change(screen.getByLabelText('Filter by Everywhere'), { target: { value: 'yes' } });
+    await waitFor(() => expect(m.getAdminWineProducers).toHaveBeenLastCalledWith({ q: '', everywhere: 'yes', page: 1, sort: 'name', dir: 'asc' }));
+  });
+
+  it('keeps the filter on screen when nothing matches it', async () => {
+    m.getAdminWineProducers.mockResolvedValueOnce(page([row('Barefoot')])).mockResolvedValue(page([]));
+    render(<QMAdminWineProducers />);
+    await screen.findByTestId('wine-producers');
+    fireEvent.change(screen.getByLabelText('Filter by Everywhere'), { target: { value: 'yes' } });
+    await screen.findByText('No producers match.');
+    expect(screen.getByLabelText('Filter by Everywhere')).toBeTruthy();
+  });
+
+  it('sorts by wines, most first, on the server, then turns round, and starts at page 1', async () => {
+    m.getAdminWineProducers.mockResolvedValue(page([row('Barefoot')], { total: 120 }));
+    render(<QMAdminWineProducers />);
+    await screen.findByTestId('wine-producers');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(m.getAdminWineProducers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })));
+    fireEvent.click(screen.getByRole('button', { name: 'Wines and liquors' }));
+    await waitFor(() => expect(m.getAdminWineProducers).toHaveBeenLastCalledWith({ q: '', everywhere: 'all', page: 1, sort: 'wines', dir: 'desc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wines and liquors' }));
+    await waitFor(() => expect(m.getAdminWineProducers).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'wines', dir: 'asc' })));
+    expect(screen.getByRole('columnheader', { name: 'Wines and liquors' }).getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('opens a producer page from its name', async () => {
+    m.getAdminWineProducers.mockResolvedValue(page([row('Barefoot')]));
+    render(<QMAdminWineProducers />);
+    expect((await screen.findByRole('link', { name: 'Barefoot' })).getAttribute('href')).toBe('/qm-admin/brands/id-barefoot');
   });
 });

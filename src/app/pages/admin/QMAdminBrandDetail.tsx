@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router';
-import { ArrowLeft, Globe, Package, Users, Boxes, UserCheck, Mail, Upload } from 'lucide-react';
+import { ArrowLeft, Globe, Package, Users, Boxes, UserCheck, Mail, Search, Store, Upload } from 'lucide-react';
 import {
   getAdminBrand,
   resendInvite,
@@ -18,6 +18,8 @@ import {
 } from '../../components/ui/table';
 import { handleImpersonate } from '../../utils/impersonate';
 import { userLabel } from '../../utils/userLabel';
+import { CarriedStores, drinksByProducer } from './_carriedStores';
+import { AddLogin, ProducerProducts } from './_producerSections';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 
 const STALE_MS = 14 * 24 * 60 * 60 * 1000;
@@ -79,11 +81,18 @@ export function QMAdminBrandDetail() {
   const [logoError, setLogoError]         = useState<string | null>(null);
   const logoInputRef                      = useRef<HTMLInputElement>(null);
 
+  const [reload, setReload] = useState(0);
+
   useEffect(() => {
-    if (!id) return;
+    if (!id) return undefined;
+    // Two producers are opened one after the other to compare them: a slow
+    // answer for the last one never lands on this one.
+    let live = true;
     async function load() {
       const res = await getAdminBrand(id!);
+      if (!live) return;
       if (res.data) {
+        setError(null);
         setBrand(res.data);
         setLogoUrl(res.data.logo_url ?? null);
       } else {
@@ -92,7 +101,8 @@ export function QMAdminBrandDetail() {
       setLoading(false);
     }
     load();
-  }, [id]);
+    return () => { live = false; };
+  }, [id, reload]);
 
   async function handleResend(userId: string) {
     setResendingId(userId);
@@ -141,7 +151,11 @@ export function QMAdminBrandDetail() {
     );
   }
   if (error) return <div className="p-10 text-red-500">{error}</div>;
-  if (!brand) return null;
+  if (!brand || brand.id !== id) return null;
+
+  // A producer (a maker of our wines and liquors), not a business that logs in.
+  const producer = brand.kind === 'producer';
+  const stores = brand.stores;
 
   const initials = brand.name.slice(0, 2).toUpperCase();
 
@@ -198,7 +212,13 @@ export function QMAdminBrandDetail() {
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
             {brand.name}
+            {producer && (
+              <Link to={drinksByProducer(brand.name)} title="See these wines in Drinks" aria-label="See these wines in Drinks" className="inline-flex items-center justify-center align-middle ml-3 p-2 rounded border border-gray-200 text-gray-700 hover:border-gray-400">
+                <Search size={16} aria-hidden />
+              </Link>
+            )}
           </h1>
+          {brand.aliases && brand.aliases.length > 0 && <p className="text-sm text-gray-500">Also called {brand.aliases.join(', ')}</p>}
           <div className="flex items-center gap-3 mt-1 flex-wrap">
             <span
               className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
@@ -224,9 +244,24 @@ export function QMAdminBrandDetail() {
               <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{brand.category}</span>
             )}
           </div>
+          {(brand.region || brand.country) && <p className="text-sm text-gray-500 mt-1">{[brand.region, brand.country].filter(Boolean).join(', ')}</p>}
           <p className="text-xs text-gray-400 mt-1">Created {formatDate(brand.created_at)}</p>
         </div>
       </div>
+
+      {brand.merged_into && (
+        <p className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="merged-into">
+          Merged into <Link to={`/qm-admin/brands/${brand.merged_into.id}`} className="font-medium underline">{brand.merged_into.name}</Link>. Undo is on the Duplicates tab.
+        </p>
+      )}
+      {brand.store_pages && brand.store_pages.length > 0 && (
+        <p className="mb-6 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800" data-testid="store-pages">
+          This is a store&apos;s catalog, not a producer. Open the store:{' '}
+          {brand.store_pages.map((p, i) => (
+            <span key={p.id}>{i > 0 && ', '}<Link to={`/qm-admin/retail-locations/${p.id}`} className="font-medium underline">{p.name}</Link></span>
+          ))}
+        </p>
+      )}
 
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-4 mb-8">
@@ -235,17 +270,17 @@ export function QMAdminBrandDetail() {
             <Boxes size={18} className="text-[#7FAEC2]" />
           </div>
           <div>
-            <div className="text-xl font-bold text-[#2A2A2A]">{brand.stats.products.toLocaleString()}</div>
+            <div className="text-xl font-bold text-[#2A2A2A]">{(producer ? brand.wines ?? 0 : brand.stats.products).toLocaleString()}</div>
             <div className="text-xs text-gray-500">Products</div>
           </div>
         </div>
         <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[#7FAEC2]/10 flex items-center justify-center">
-            <Package size={18} className="text-[#7FAEC2]" />
+            {producer ? <Store size={18} className="text-[#7FAEC2]" /> : <Package size={18} className="text-[#7FAEC2]" />}
           </div>
           <div>
-            <div className="text-xl font-bold text-[#2A2A2A]">{brand.stats.packages}</div>
-            <div className="text-xs text-gray-500">Packages</div>
+            <div className="text-xl font-bold text-[#2A2A2A]">{producer ? stores?.length ?? '-' : brand.stats.packages}</div>
+            <div className="text-xs text-gray-500">{producer ? 'Stores' : 'Packages'}</div>
           </div>
         </div>
         <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3">
@@ -258,6 +293,9 @@ export function QMAdminBrandDetail() {
           </div>
         </div>
       </div>
+
+      {producer && <ProducerProducts brandId={brand.id} />}
+      {producer && <CarriedStores stores={stores} none="No retail store carries its drinks yet." />}
 
       {/* Users section */}
       <section className="mb-8">
@@ -341,8 +379,10 @@ export function QMAdminBrandDetail() {
         )}
       </section>
 
+      {producer && brand.status === 'active' && <AddLogin brandId={brand.id} brandName={brand.name} onAdded={() => setReload((n) => n + 1)} />}
+
       {/* Catalogs section */}
-      <section className="mb-8">
+      {(!producer || brand.catalogs.length > 0) && <section className="mb-8">
         <h2
           className="text-lg font-semibold text-[#2A2A2A] mb-3"
           style={{ fontFamily: "'Playfair Display', serif" }}
@@ -381,10 +421,10 @@ export function QMAdminBrandDetail() {
             </Table>
           </div>
         )}
-      </section>
+      </section>}
 
       {/* Packages section */}
-      <section className="mb-8">
+      {(!producer || brand.packages.length > 0) && <section className="mb-8">
         <h2
           className="text-lg font-semibold text-[#2A2A2A] mb-3"
           style={{ fontFamily: "'Playfair Display', serif" }}
@@ -419,7 +459,7 @@ export function QMAdminBrandDetail() {
             </Table>
           </div>
         )}
-      </section>
+      </section>}
 
       {/* Distributors section */}
       <section className="mb-8">
