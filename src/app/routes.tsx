@@ -69,6 +69,7 @@ import { QMAdminBeverages } from "./pages/admin/QMAdminBeverages";
 import { QMAdminBeverageDetail } from "./pages/admin/QMAdminBeverageDetail";
 import { QMAdminDataSummary } from "./pages/admin/QMAdminDataSummary";
 import { QMAdminWineMatches } from "./pages/admin/QMAdminWineMatches";
+import { QMAdminWineAsks } from "./pages/admin/QMAdminWineAsks";
 import { QMAdminNotFound } from "./pages/admin/QMAdminNotFound";
 import { QuotePreviewPage } from "./pages/QuotePreviewPage";
 import { PaywallPage } from "./pages/PaywallPage";
@@ -413,6 +414,7 @@ export const router = createBrowserRouter([
           { path: "review-queue", element: <QMAdminKnowledgeGapFiller tabs={reviewTabs} /> },
           { path: "review-queue/wine-and-liquor", element: <QMAdminWineMatches tabs={reviewTabs} /> },
           { path: "review-queue/bottle-photos", element: <QMAdminBottleListPhotos tabs={reviewTabs} /> },
+          { path: "review-queue/asked-for", element: <QMAdminWineAsks tabs={reviewTabs} /> },
           { path: "restaurant-loads/:id", Component: QMAdminRestaurantLoadDetail },
           // The old Matching page's tabs, each at its own address (Moose 12-21).
           { path: "food", Component: FoodPage },
