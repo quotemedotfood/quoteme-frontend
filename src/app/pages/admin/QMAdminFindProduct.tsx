@@ -55,9 +55,10 @@ function Places<Place extends ProductFindPlace<{ id: string; name: string }>>({
   );
 }
 
-function PlaceName({ name, city, state }: { name: string; city: string | null; state: string | null }) {
+// The place's name opens its admin page, by id.
+function PlaceName({ to, name, city = null, state = null }: { to: string; name: string; city?: string | null; state?: string | null }) {
   const where = [city, state].filter(Boolean).join(', ');
-  return <>{name}{where && <span className="font-normal text-gray-500"> · {where}</span>}</>;
+  return <><Link to={to} className="text-[#2F6F8A] hover:underline">{name}</Link>{where && <span className="font-normal text-gray-500"> · {where}</span>}</>;
 }
 
 function Answer({ q, answer }: { q: string; answer: ProductFindAnswer }) {
@@ -80,8 +81,8 @@ function Answer({ q, answer }: { q: string; answer: ProductFindAnswer }) {
       )}
       <div className="grid gap-4 mt-4 lg:grid-cols-3 items-start">
         <Places
-          title="Stores" none="No live store carries it." places={stores} placeKey={(p) => p.slug}
-          head={(p) => <PlaceName {...p} />}
+          title="Stores" none="No live store carries it." places={stores} placeKey={(p) => p.id}
+          head={(p) => <PlaceName to={`/qm-admin/retail-locations/${p.id}`} {...p} />}
           detail={(i) => [
             i.size,
             i.sale
@@ -90,8 +91,8 @@ function Answer({ q, answer }: { q: string; answer: ProductFindAnswer }) {
           ].filter(Boolean).join(' · ')}
         />
         <Places
-          title="Restaurants" none="No live restaurant lists it." places={restaurants} placeKey={(p) => p.slug}
-          head={(p) => <PlaceName {...p} />}
+          title="Restaurants" none="No live restaurant lists it." places={restaurants} placeKey={(p) => p.id}
+          head={(p) => <PlaceName to={`/qm-admin/restaurants/${p.id}`} {...p} />}
           detail={(i) => [
             i.vintage,
             i.glass_cents != null && `glass ${money(i.glass_cents)}`,
@@ -100,7 +101,7 @@ function Answer({ q, answer }: { q: string; answer: ProductFindAnswer }) {
         />
         <Places
           title="Distributors" none="No distributor sells it." places={distributors} placeKey={(p) => p.id}
-          head={(p) => <Link to={`/qm-admin/distributors/${p.id}`} className="text-[#2F6F8A] hover:underline">{p.name}</Link>}
+          head={(p) => <PlaceName to={`/qm-admin/distributors/${p.id}`} name={p.name} />}
           detail={(i) => i.size ?? ''}
         />
       </div>
