@@ -26,6 +26,7 @@ vi.mock('../../services/adminApi', async (orig) => {
 });
 
 import { AdminPageTabs, USER_TABS, RETAIL_TABS, MEP_TABS, DRINK_TABS, PRODUCER_TABS, CATALOG_RULE_TABS, REVIEW_TABS, type AdminPageTab } from '../../components/admin/AdminPageTabs';
+import { getAdminBrandDuplicateCount } from '../../services/adminApi';
 import { ADMIN_MOVED } from '../../components/admin/qmAdminNav';
 import { QMAdminUsers } from './QMAdminUsers';
 import { QMAdminSignups } from './QMAdminSignups';
@@ -90,6 +91,14 @@ describe('admin pages that share a sidebar item', () => {
   it('T2 shows the store corpus card under the store list', () => {
     render(<MemoryRouter><QMAdminRetailLocations footer={<div data-testid="corpus" />} /></MemoryRouter>);
     expect(screen.getByTestId('corpus')).toBeTruthy();
+  });
+
+  it('T6 flags the Duplicates tab itself, and only that tab, with the count waiting', async () => {
+    const count = vi.mocked(getAdminBrandDuplicateCount).mockResolvedValueOnce({ data: { count: 7 } });
+    render(<MemoryRouter><AdminPageTabs tabs={PRODUCER_TABS} label="Producers" /></MemoryRouter>);
+    const flags = await screen.findAllByTestId('brand-duplicates-badge');
+    expect(flags.map((f) => [f.textContent, f.closest('a')!.getAttribute('href')])).toEqual([['7', '/qm-admin/producers/duplicates']]);
+    count.mockResolvedValue({ error: 'off' });
   });
 
   it('T6 says wine and liquor on Producers', () => {
