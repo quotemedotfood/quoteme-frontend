@@ -4291,6 +4291,10 @@ export interface WineMatchSubmission {
     raw?: Record<string, unknown>;
     relinked_from?: string;
   };
+  /** Beverages::MatchReasons codes, one for each kind of reason. */
+  reason_codes?: string[];
+  /** How many stores have the linked drink on the shelf. */
+  store_count?: number;
   resolved_data: Record<string, unknown> | null;
   beverage: {
     id: string;
@@ -4317,6 +4321,11 @@ export async function getWineMatchSubmissions(query: {
   /** A beverage kind: 'wine', 'spirit' (liquor), and the rest. */
   kind?: string;
   beverage_id?: string;
+  /** A Beverages::MatchReasons code. */
+  reason?: string;
+  /** Leave out a link that has any other reason too. */
+  only?: boolean;
+  sort?: 'stores' | 'submitted';
   dir?: 'asc' | 'desc';
 }): Promise<ApiResponse<WineMatchSubmissionsPage>> {
   const params = new URLSearchParams({
@@ -4326,8 +4335,36 @@ export async function getWineMatchSubmissions(query: {
   });
   if (query.kind) params.set('kind', query.kind);
   if (query.beverage_id) params.set('beverage_id', query.beverage_id);
+  if (query.reason) params.set('reason', query.reason);
+  if (query.reason && query.only) params.set('only', '1');
+  if (query.sort) params.set('sort', query.sort);
   if (query.dir) params.set('dir', query.dir);
   return fetchWithAuth(`/api/v1/admin/wine_match_submissions?${params.toString()}`);
+}
+
+/** POST /api/v1/admin/wine_match_submissions/bulk_approve. At most 250 ids; each comes back approved or skipped. */
+export async function bulkApproveWineMatches(
+  ids: string[],
+): Promise<ApiResponse<{ approved: string[]; skipped: Array<{ id: string; reason: string }> }>> {
+  return fetchWithAuth('/api/v1/admin/wine_match_submissions/bulk_approve', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export interface ReviewQueueCounts {
+  food: number;
+  /** Drinks at 3 or more stores with a match waiting, not links. */
+  wine_and_liquor: number;
+  bottle_photos: number;
+  asked_for: number;
+  /** The sidebar's number: everything but asked_for. */
+  needs_you: number;
+}
+
+/** GET /api/v1/admin/review_queue/counts */
+export async function getReviewQueueCounts(): Promise<ApiResponse<ReviewQueueCounts>> {
+  return fetchWithAuth('/api/v1/admin/review_queue/counts');
 }
 
 /** POST /api/v1/admin/wine_match_submissions/:id/approve. The link stands. */

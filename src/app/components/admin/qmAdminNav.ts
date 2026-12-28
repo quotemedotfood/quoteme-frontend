@@ -10,6 +10,7 @@ import {
 import type { ComponentType } from 'react';
 import { FeedbackNavBadge } from './FeedbackNavBadge';
 import { BrandDuplicatesNavBadge } from './BrandDuplicatesNavBadge';
+import { ReviewQueueNavBadge } from './ReviewQueueBadges';
 
 export type AdminNavItem = {
   icon: typeof LayoutDashboard;
@@ -52,7 +53,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     label: 'Corpus',
     items: [
       { icon: Search, label: 'Find a product', path: '/qm-admin/find-a-product' },
-      { icon: ListChecks, label: 'Review queue', path: '/qm-admin/review-queue' },
+      { icon: ListChecks, label: 'Review queue', path: '/qm-admin/review-queue', badge: ReviewQueueNavBadge },
       { icon: Wine, label: 'Drinks', path: '/qm-admin/beverages/wines', also: ['/qm-admin/beverages/data-summary'] },
       { icon: Carrot, label: 'Food', path: '/qm-admin/food', also: ['/qm-admin/cluster-labels'] },
       { icon: Tag, label: 'Producers', path: '/qm-admin/producers', badge: BrandDuplicatesNavBadge, also: ['/qm-admin/brands'] },
