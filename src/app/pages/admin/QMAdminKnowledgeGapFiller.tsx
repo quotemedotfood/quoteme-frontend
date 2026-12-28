@@ -1,3 +1,4 @@
+import { announceReviewQueueChanged } from '../../components/admin/ReviewQueueBadges';
 import type { ReactNode } from 'react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { AgentDraftsSection } from './_agentDraftsSection';
@@ -1705,6 +1706,7 @@ export function QMAdminKnowledgeGapFiller({ tabs }: { tabs?: ReactNode } = {}) {
   const tailItemsForTable = FEATURE_FLAG_CLUMP_VIEW ? tailSingletons : tailItems;
 
   function handleClusterResolved(memberIds: string[], decision: 'kept' | 'split' | 'rejected') {
+    announceReviewQueueChanged();
     if (decision === 'kept' || decision === 'rejected') {
       // Remove resolved members from allSubmissions entirely
       setAllSubmissions((prev) => prev.filter((s) => !memberIds.includes(s.id)));
@@ -1953,6 +1955,7 @@ export function QMAdminKnowledgeGapFiller({ tabs }: { tabs?: ReactNode } = {}) {
   }
 
   function handleTailAction(updated: KnowledgeGapSubmission, action: 'tail_approved' | 'moved_to_head' | 'archived' | 'deferred') {
+    announceReviewQueueChanged();
     if (action === 'tail_approved' || action === 'archived' || action === 'deferred') {
       setAllSubmissions((prev) => prev.filter((s) => s.id !== updated.id));
       setSelectedTailIds((prev) => { const n = new Set(prev); n.delete(updated.id); return n; });
@@ -1965,6 +1968,7 @@ export function QMAdminKnowledgeGapFiller({ tabs }: { tabs?: ReactNode } = {}) {
     updated: KnowledgeGapSubmission,
     action: 'approved' | 'archived' | 'deferred' | 'moved_to_tail'
   ) {
+    announceReviewQueueChanged();
     if (action === 'deferred' || action === 'approved' || action === 'archived') {
       setAllSubmissions((prev) => prev.filter((s) => s.id !== updated.id));
       setSelectedHeadIds((prev) => { const n = new Set(prev); n.delete(updated.id); return n; });

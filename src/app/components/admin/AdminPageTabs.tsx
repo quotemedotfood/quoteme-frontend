@@ -5,6 +5,7 @@
 import type { ComponentType } from 'react';
 import { NavLink } from 'react-router';
 import { BrandDuplicatesNavBadge } from './BrandDuplicatesNavBadge';
+import { AskedForFlag, BottlePhotosFlag, FoodFlag, WineAndLiquorFlag } from './ReviewQueueBadges';
 
 /** Flag: a red count on the tab itself; it draws nothing when nothing waits. */
 export type AdminPageTab = { label: string; to: string; Flag?: ComponentType };
@@ -30,10 +31,10 @@ export const MEP_TABS: AdminPageTab[] = [
 // Everything waiting for a person, and what shoppers asked a store for that
 // it does not have.
 export const REVIEW_TABS: AdminPageTab[] = [
-  { label: 'Food', to: '/qm-admin/review-queue' },
-  { label: 'Wine and liquor', to: '/qm-admin/review-queue/wine-and-liquor' },
-  { label: 'Bottle photos', to: '/qm-admin/review-queue/bottle-photos' },
-  { label: 'Asked for, not carried', to: '/qm-admin/review-queue/asked-for' },
+  { label: 'Food', to: '/qm-admin/review-queue', Flag: FoodFlag },
+  { label: 'Wine and liquor', to: '/qm-admin/review-queue/wine-and-liquor', Flag: WineAndLiquorFlag },
+  { label: 'Bottle photos', to: '/qm-admin/review-queue/bottle-photos', Flag: BottlePhotosFlag },
+  { label: 'Asked for, not carried', to: '/qm-admin/review-queue/asked-for', Flag: AskedForFlag },
 ];
 
 export const DRINK_TABS: AdminPageTab[] = [

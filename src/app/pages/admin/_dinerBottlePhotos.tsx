@@ -12,6 +12,7 @@
 //                             photos page (every restaurant's queue)
 // Reads GET .../diner_bottle_photos (QM admin only); writes .../use and
 // .../discard. The rows come in the server's order (newest first).
+import { announceReviewQueueChanged } from '../../components/admin/ReviewQueueBadges';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button';
@@ -60,6 +61,7 @@ export function BottleListPhotoCard({
     setBusy(null);
     if (res.data) {
       setOutcome({ ok: true, text: 'Reading as the wine list. Pairing follows once it is read.' });
+      announceReviewQueueChanged();
     } else {
       setOutcome({ ok: false, text: res.error || 'That did not go through.' });
     }
@@ -73,6 +75,7 @@ export function BottleListPhotoCard({
     setBusy(null);
     if (res.data) {
       setOutcome({ ok: true, text: 'Discarded.' });
+      announceReviewQueueChanged();
     } else {
       setOutcome({ ok: false, text: res.error || 'That did not go through.' });
     }
