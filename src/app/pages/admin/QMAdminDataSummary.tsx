@@ -181,11 +181,9 @@ export function QMAdminDataSummary({ tabs }: { tabs?: ReactNode } = {}) {
   const stateGone = !!state && !loading && !states.some((s) => s.state === state);
   const cityGone = !!city && !loading && !cities.some((c) => c.city === city);
 
-  // At least one kind stays on, so the page always counts something.
-  const toggleKind = (kind: DataSummaryKind) => setKinds((now) => {
-    const next = ALL_KINDS.filter((k) => (k === kind ? !now.includes(k) : now.includes(k)));
-    return next.length ? next : now;
-  });
+  // The last kind's box is locked, so the page always counts something.
+  const toggleKind = (kind: DataSummaryKind) => setKinds((now) =>
+    ALL_KINDS.filter((k) => (k === kind ? !now.includes(k) : now.includes(k))));
 
   return (
     <div className={ADMIN_PAGE_FRAME} style={ADMIN_PAGE_FRAME_STYLE}>
