@@ -1,5 +1,5 @@
 // The Producers page's Duplicates tab (Moose 2026-11-28, made quicker 2026-12-22).
-//   D1 groups A to Z, side by side, the most wines picked to keep, a tie picks nobody
+//   D1 groups A to Z, side by side, one picked to keep, a tie on everything picks nobody
 //   D2 the merge icon merges at once, only what is ticked, and leaves Undo in its place
 //   D3 a producer that holds more than wines is kept, never merged in
 //   D4 Not duplicates acts at once, Undo puts it back, and a refusal is shown
@@ -11,6 +11,9 @@
 //   D9 the lists of past merges and marks, and undoing one of two from there
 //   D10 a read that fails says so
 //   D11 select all takes only the page on screen
+//   D12 the keeper: the more descriptive name, then plural, then the most wines (Moose 2026-12-28)
+//   D13 Refresh scans again, clears the Undo lines, and starts from page 1
+//   D14 a Refresh that fails keeps the page and its Undo lines
 //
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach, beforeEach, describe } from 'vitest';
@@ -28,7 +31,7 @@ vi.mock('../../services/adminApi', () => m);
 const flag = vi.hoisted(() => ({ announceBrandDuplicatesChanged: vi.fn() }));
 vi.mock('../../components/admin/BrandDuplicatesNavBadge', () => flag);
 
-import { BrandDuplicatesTab, GROUPS_PER_PAGE } from './_brandDuplicatesTab';
+import { BrandDuplicatesTab, GROUPS_PER_PAGE, clearKeeper } from './_brandDuplicatesTab';
 
 type B = { id: string; name: string; aliases: string[]; wines: number; holds: string[] };
 type G = { ids: string[]; reasons: string[]; brands: B[] };
@@ -37,7 +40,8 @@ const group = (...brands: B[]): G => ({ ids: brands.map((x) => x.id), reasons: [
 const stags = group(b('s1', "Stags' Leap Winery", 4), b('s2', "Stag's Leap Wine Cellars", 9), b('s3', 'Stags Leap', 2));
 const gary = group(b('g1', 'Gary Farrell Winery', 6), b('g2', 'Gary Farrell', 3));
 const hands = group(b('h1', '14 Hands Winery', 30), b('h2', '14 Hands', 12));
-const tie = group(b('t1', 'Ravenswood', 5), b('t2', 'Ravenswood Winery', 5));
+// CHANGED 2026-12-28 (Moose): held Ravenswood and Ravenswood Winery, which the more descriptive name now settles.
+const tie = group(b('t1', 'Ravenswood Winery', 5), b('t2', 'RAVENSWOOD WINERY', 5));
 
 // A small stand-in server: a merge or a mark takes the group away, an undo brings it back.
 let server: { groups: G[]; merged: Record<string, string>; dismissed: string[][] };
@@ -68,7 +72,7 @@ const idle = () => waitFor(() => expect(screen.queryByText(/Working|Undoing/)).t
 
 describe('BrandDuplicatesTab', () => {
   // CHANGED 2026-12-22 (Moose): held "nothing is ticked and Merge is off until a producer is kept".
-  it('D1 lists groups A to Z with the most wines picked to keep, and nobody on a tie', async () => {
+  it('D1 lists groups A to Z with one picked to keep, and nobody on a tie', async () => {
     start(stags, tie, gary);
     await open();
     expect(tiles().map((t) => within(t).getAllByTestId('duplicate-brand')[0].textContent)).toEqual([
@@ -79,8 +83,8 @@ describe('BrandDuplicatesTab', () => {
     expect(checked(tile('Gary'), 'Keep Gary Farrell Winery')).toBe(true);
     expect(checked(tile('Gary'), 'Merge Gary Farrell')).toBe(true);
     expect(tile('Gary').textContent).toContain('6 wines');
-    expect(checked(tile('Ravenswood'), 'Keep Ravenswood')).toBe(false);
     expect(checked(tile('Ravenswood'), 'Keep Ravenswood Winery')).toBe(false);
+    expect(checked(tile('Ravenswood'), 'Keep RAVENSWOOD WINERY')).toBe(false);
     expect((within(tile('Ravenswood')).getByRole('button', { name: 'Merge into the one kept' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -240,5 +244,82 @@ describe('BrandDuplicatesTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
     expect(tiles()).toHaveLength(GROUPS_PER_PAGE);
     expect(screen.queryByText(/ selected$/)).toBeNull();
+  });
+
+  describe('D12 which one is kept', () => {
+    const kept = (...brands: B[]) => clearKeeper(group(...brands))?.name ?? null;
+
+    it.each([
+      ['Daou Vineyards', 'Daou'], ['Cobb Wines', 'Cobb'], ['Colorado Cellars', 'Colorado'],
+      ['Dancing Crow Vineyards', 'Dancing Crow'], ['Klein Cellars', 'Klein'], ['Chimney Rock Winery', 'Chimney Rock'],
+    ])('the more descriptive name, whatever the wine counts: %s over %s', (longer, shorter) => {
+      expect(kept(b('1', shorter, 28), b('2', longer, 1))).toBe(longer);
+      expect(kept(b('2', longer, 1), b('1', shorter, 28))).toBe(longer);
+    });
+
+    it('then the plural over the singular, whatever the wine counts', () => {
+      expect(kept(b('1', 'Beaulieu Vineyard', 40), b('2', 'Beaulieu Vineyards', 2))).toBe('Beaulieu Vineyards');
+      expect(kept(b('1', 'Ridge Winery', 40), b('2', 'Ridge Wineries', 2))).toBe('Ridge Wineries');
+      // The name with more words still comes first.
+      expect(kept(b('1', 'Beaulieu Vineyards', 2), b('2', 'Beaulieu Vineyard Winery', 1))).toBe('Beaulieu Vineyard Winery');
+    });
+
+    it('then the most wines, when neither name says more', () => {
+      expect(kept(b('1', 'Gary Farrell Vineyards', 3), b('2', 'Gary Farrell Winery', 6))).toBe('Gary Farrell Winery');
+      expect(kept(b('1', 'Elijah Craig', 3), b('2', 'ELIJAH CRAIG', 6))).toBe('ELIJAH CRAIG');
+      expect(kept(b('1', 'Elijah Craig', 3), b('2', 'Elijah Craig', 3))).toBeNull();
+    });
+
+    it('does not count punctuation, "and", or a vintage in front as more descriptive', () => {
+      expect(kept(b('1', 'J. Lohr', 9), b('2', 'J Lohr', 2))).toBe('J. Lohr');
+      expect(kept(b('1', 'Smith Hook', 9), b('2', 'Smith & Hook', 2))).toBe('Smith Hook');
+      expect(kept(b('1', 'Smith Hook', 9), b('2', 'Smith and Hook', 2))).toBe('Smith Hook');
+      expect(kept(b('1', 'Dom Pérignon', 16), b('2', '2015 Dom Perignon', 2))).toBe('Dom Pérignon');
+    });
+  });
+
+  it('D13 Refresh scans again, clears the Undo lines, and starts from page 1', async () => {
+    const many = Array.from({ length: GROUPS_PER_PAGE + 1 }, (_, i) => {
+      const n = String(i).padStart(2, '0');
+      return group(b(`a${n}`, `Maker ${n}`, 1), b(`b${n}`, `Maker ${n} Winery`, 2));
+    });
+    start(...many);
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    press(tiles()[0], 'Merge into the one kept');
+    await screen.findByTestId('duplicate-done');
+    await idle();
+    // Another person adds a producer meanwhile.
+    server.groups.push(gary);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(tile('Gary Farrell')).toBeTruthy());
+    expect(screen.queryByTestId('duplicate-done')).toBeNull();
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy();
+    expect(flag.announceBrandDuplicatesChanged).toHaveBeenLastCalledWith(GROUPS_PER_PAGE + 1);
+    // The merge can still be undone, from the list below.
+    press(screen.getByTestId('duplicates-merged'), 'Undo');
+    await waitFor(() => expect(m.undoAdminBrandMerge).toHaveBeenCalledWith(`a${GROUPS_PER_PAGE}`));
+  });
+
+  it('D13b Refresh is there when nothing is left to check', async () => {
+    start();
+    render(<MemoryRouter><BrandDuplicatesTab /></MemoryRouter>);
+    await screen.findByTestId('duplicates-none');
+    server.groups = [gary];
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(tiles()).toHaveLength(1));
+  });
+
+  it('D14 a Refresh that fails keeps the page and its Undo lines', async () => {
+    start(gary, hands);
+    await open();
+    press(tile('Gary'), 'Merge into the one kept');
+    await screen.findByTestId('duplicate-done');
+    await idle();
+    m.getAdminBrandDuplicates.mockResolvedValueOnce({ error: 'Server error' });
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Server error');
+    expect(screen.getByTestId('duplicate-done')).toBeTruthy();
+    expect(tiles()).toHaveLength(1);
   });
 });
