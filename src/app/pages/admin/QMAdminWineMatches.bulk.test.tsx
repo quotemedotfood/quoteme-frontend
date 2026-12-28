@@ -48,7 +48,11 @@ describe('Wine and liquor, in bulk', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Stores/ }));
     await waitFor(() => expect(asked()).toMatchObject({ sort: 'stores', dir: 'asc' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Submitted/ }));
+    await waitFor(() => expect(asked()).toMatchObject({ sort: 'submitted', dir: 'asc' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Submitted/ }));
     await waitFor(() => expect(asked()).toMatchObject({ sort: 'submitted', dir: 'desc' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Stores/ }));
+    await waitFor(() => expect(asked()).toMatchObject({ sort: 'stores', dir: 'desc' }));
   });
 
   it('W2 filters by one reason, and leaves out rows with another unless told not to', async () => {

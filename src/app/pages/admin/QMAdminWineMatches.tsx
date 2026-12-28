@@ -196,9 +196,11 @@ export function QMAdminWineMatches({ tabs }: { tabs?: ReactNode } = {}) {
     setBulkNote(null);
   }
 
+  // A new column starts with the most stores, or the longest wait.
   function sortBy(column: 'stores' | 'submitted') {
     change(() => {
-      setDir(sort === column && dir === 'desc' ? 'asc' : 'desc');
+      if (sort === column) setDir(dir === 'desc' ? 'asc' : 'desc');
+      else setDir(column === 'stores' ? 'desc' : 'asc');
       setSort(column);
     });
   }
