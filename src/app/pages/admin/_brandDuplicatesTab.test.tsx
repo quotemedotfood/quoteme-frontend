@@ -34,7 +34,7 @@ vi.mock('../../components/admin/BrandDuplicatesNavBadge', () => flag);
 import { BrandDuplicatesTab, GROUPS_PER_PAGE, clearKeeper } from './_brandDuplicatesTab';
 
 type B = { id: string; name: string; aliases: string[]; wines: number; holds: string[] };
-type G = { ids: string[]; reasons: string[]; brands: B[] };
+type G = { ids: string[]; reasons: ('name' | 'outside_id')[]; brands: B[] };
 const b = (id: string, name: string, wines = 0, holds: string[] = []): B => ({ id, name, aliases: [], wines, holds });
 const group = (...brands: B[]): G => ({ ids: brands.map((x) => x.id), reasons: ['name'], brands });
 const stags = group(b('s1', "Stags' Leap Winery", 4), b('s2', "Stag's Leap Wine Cellars", 9), b('s3', 'Stags Leap', 2));
