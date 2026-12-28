@@ -238,7 +238,7 @@ export function QMAdminDataSummary({ tabs }: { tabs?: ReactNode } = {}) {
               const on = kinds.includes(kind);
               const last = on && kinds.length === 1;
               return (
-                <label key={kind} className="inline-flex items-center gap-1.5" title={last ? 'Keep at least one' : undefined}>
+                <label key={kind} className="inline-flex items-center gap-1.5 text-sm" title={last ? 'Keep at least one' : undefined}>
                   <input type="checkbox" data-testid={`ds-kind-${kind}`} checked={on} disabled={last}
                     onChange={() => toggleKind(kind)} />
                   {label}
