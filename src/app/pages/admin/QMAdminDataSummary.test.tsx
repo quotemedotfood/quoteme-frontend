@@ -8,7 +8,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
-import type { AdminDataSummary } from '../../services/adminApi';
+import type { AdminDataSummary, DataSummaryKind } from '../../services/adminApi';
 
 const DEN = { restaurants: 40, list_rows: 900 };
 
@@ -54,7 +54,7 @@ function payload(overrides: Partial<AdminDataSummary> = {}): AdminDataSummary {
 }
 
 const { getAdminDataSummary } = vi.hoisted(() => ({
-  getAdminDataSummary: vi.fn(async (_p: { state?: string; city?: string; limit?: number }) =>
+  getAdminDataSummary: vi.fn(async (_p: { state?: string; city?: string; limit?: number; kinds?: DataSummaryKind[] }) =>
     ({ data: undefined as AdminDataSummary | undefined, error: undefined as string | undefined })),
 }));
 
@@ -84,7 +84,7 @@ describe('QMAdminDataSummary', () => {
   it('says what it is loading instead of rendering blank', async () => {
     getAdminDataSummary.mockImplementation(() => new Promise(() => {}));
     renderPage();
-    expect(screen.getByTestId('ds-loading').textContent).toMatch(/Counting restaurants .* for all markets/);
+    expect(screen.getByTestId('ds-loading').textContent).toMatch(/Counting restaurants, .* for all markets/);
   });
 
   it('filters the market by state, then by city', async () => {
@@ -103,15 +103,15 @@ describe('QMAdminDataSummary', () => {
     expect((screen.getByTestId('ds-city') as HTMLSelectElement).disabled).toBe(true);
 
     fireEvent.change(screen.getByTestId('ds-state'), { target: { value: 'CO' } });
-    await waitFor(() => expect(getAdminDataSummary).toHaveBeenLastCalledWith({ state: 'CO', city: undefined, limit: 25 }));
+    await waitFor(() => expect(getAdminDataSummary).toHaveBeenLastCalledWith({ state: 'CO', city: undefined, limit: 25, kinds: ['restaurant', 'hotel', 'retail'] }));
     await screen.findByRole('option', { name: 'Denver (80)' });
 
     fireEvent.change(screen.getByTestId('ds-city'), { target: { value: 'Denver' } });
-    await waitFor(() => expect(getAdminDataSummary).toHaveBeenLastCalledWith({ state: 'CO', city: 'Denver', limit: 25 }));
+    await waitFor(() => expect(getAdminDataSummary).toHaveBeenLastCalledWith({ state: 'CO', city: 'Denver', limit: 25, kinds: ['restaurant', 'hotel', 'retail'] }));
 
     // Back to all states clears the city.
     fireEvent.change(screen.getByTestId('ds-state'), { target: { value: '' } });
-    await waitFor(() => expect(getAdminDataSummary).toHaveBeenLastCalledWith({ state: undefined, city: undefined, limit: 25 }));
+    await waitFor(() => expect(getAdminDataSummary).toHaveBeenLastCalledWith({ state: undefined, city: undefined, limit: 25, kinds: ['restaurant', 'hotel', 'retail'] }));
   });
 
   it('shows the coverage strip first and each list with its denominator', async () => {
@@ -192,5 +192,75 @@ describe('QMAdminDataSummary', () => {
     expect(err.textContent).toContain('Server error');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByTestId('ds-coverage');
+  });
+
+  // KINDS (Moose, 2026-12-28).
+  const STORE_COVERAGE = {
+    menu_places: 0, hotel_restaurants: 0, hotels: 0,
+    stores: 9, stores_with_products: 7, stores_with_linked_products: 7,
+    products: 2000, linked_products: 1500, unlinked_products: 500, linked_products_share: 0.75,
+  };
+  function forKinds(kinds: DataSummaryKind[]) {
+    const lists = kinds.some((k) => k !== 'retail');
+    const base = payload();
+    return payload({
+      market: { state: null, city: null, limit: 25, kinds },
+      coverage: {
+        ...base.coverage,
+        ...(lists ? {} : { restaurants: 9, with_food_menu: 0, with_wine_list: 0, with_linked_wine_rows: 0, list_rows: 0, linked_rows: 0, unlinked_rows: 0, linked_share: null }),
+        ...(kinds.includes('retail') ? STORE_COVERAGE : {}),
+        ...(lists ? { menu_places: 150, hotel_restaurants: kinds.includes('hotel') ? 20 : 0, hotels: kinds.includes('hotel') ? 12 : 0 } : {}),
+      },
+    });
+  }
+  const answerForKinds = () => getAdminDataSummary.mockImplementation(async (p) => ({ data: forKinds(p.kinds ?? []), error: undefined }));
+
+  it('picks one, two, or all three kinds, and never none', async () => {
+    answerForKinds();
+    renderPage();
+    await screen.findByTestId('ds-coverage');
+    fireEvent.click(screen.getByTestId('ds-kind-restaurant'));
+    await waitFor(() => expect(getAdminDataSummary.mock.lastCall?.[0].kinds).toEqual(['hotel', 'retail']));
+    fireEvent.click(screen.getByTestId('ds-kind-hotel'));
+    await waitFor(() => expect(getAdminDataSummary.mock.lastCall?.[0].kinds).toEqual(['retail']));
+    expect((screen.getByTestId('ds-kind-retail') as HTMLInputElement).disabled).toBe(true);
+    // Turning one back on keeps the order steady.
+    fireEvent.click(screen.getByTestId('ds-kind-restaurant'));
+    await waitFor(() => expect(getAdminDataSummary.mock.lastCall?.[0].kinds).toEqual(['restaurant', 'retail']));
+  });
+
+  it('hides the menu, list, and glass tiles for stores alone, and says so', async () => {
+    getAdminDataSummary.mockResolvedValue({ data: forKinds(['retail']), error: undefined });
+    renderPage();
+    await screen.findByTestId('ds-tile-products');
+    for (const id of ['ds-tile-restaurants', 'ds-tile-hotels', 'ds-tile-food', 'ds-tile-wine-list', 'ds-tile-list-rows', 'ds-glass-bottle']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.getByTestId('ds-applies').textContent).toMatch(/do not apply to stores/);
+    expect(screen.getByTestId('ds-tile-linked-products').textContent).toContain('75% of products');
+    expect(screen.getByTestId('ds-carried').textContent).toContain('Carried by 12 of 40 stores (30%)');
+    expect(document.body.textContent).not.toContain('40 restaurants');
+  });
+
+  it('hides the shelf tiles when stores are off', async () => {
+    getAdminDataSummary.mockResolvedValue({ data: forKinds(['restaurant', 'hotel']), error: undefined });
+    renderPage();
+    await screen.findByTestId('ds-glass-bottle');
+    for (const id of ['ds-tile-stores', 'ds-tile-products', 'ds-tile-linked-products', 'ds-applies']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.getByTestId('ds-tile-restaurants').textContent).toContain('130');
+    expect(screen.getByTestId('ds-tile-hotels').textContent).toContain('in 12 hotels');
+  });
+
+  it('with stores beside restaurants, reads menu shares against restaurants and hotels only', async () => {
+    const data = forKinds(['restaurant', 'hotel', 'retail']);
+    data.coverage.restaurants = 159;
+    getAdminDataSummary.mockResolvedValue({ data, error: undefined });
+    renderPage();
+    await screen.findByTestId('ds-tile-products');
+    expect(screen.getByTestId('ds-tile-wine-list').textContent).toContain('40% of restaurants'); // 60 of 150, not 159
+    expect(screen.getByTestId('ds-applies').textContent).toMatch(/restaurants and hotels only/);
+    expect(screen.getByTestId('ds-carried-basis').textContent).toContain('40 places');
   });
 });
