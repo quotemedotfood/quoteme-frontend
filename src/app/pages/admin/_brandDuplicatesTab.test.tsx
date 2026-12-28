@@ -301,6 +301,18 @@ describe('BrandDuplicatesTab', () => {
     await waitFor(() => expect(m.undoAdminBrandMerge).toHaveBeenCalledWith(`a${GROUPS_PER_PAGE}`));
   });
 
+  it('D13a Refresh brings back a group whose merge was undone somewhere else', async () => {
+    start(gary, hands);
+    await open();
+    press(tile('Gary'), 'Merge into the one kept');
+    await screen.findByTestId('duplicate-done');
+    await idle();
+    server.merged = {};
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(tiles()).toHaveLength(2));
+    expect(screen.queryByTestId('duplicate-done')).toBeNull();
+  });
+
   it('D13b Refresh is there when nothing is left to check', async () => {
     start();
     render(<MemoryRouter><BrandDuplicatesTab /></MemoryRouter>);
