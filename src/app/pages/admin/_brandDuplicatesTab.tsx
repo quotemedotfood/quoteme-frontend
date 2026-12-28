@@ -2,8 +2,10 @@
 // quicker by Moose 2026-12-22). Producer brands that look like one producer
 // filed twice, side by side on one tile each, listed A to Z.
 //
-//   Keep       the producer with the most wines is picked already; Moose can
-//              pick another. A tie picks nobody.
+//   Keep       one producer is picked already, and Moose can pick another
+//              (his order, 2026-12-28): the more descriptive name, then the
+//              plural over the singular, then the most wines. A tie on all
+//              three picks nobody.
 //   Merge      the joining arrows. It merges at once, with no confirm.
 //   Not dupes  the broken chain. It acts at once too.
 //   Undo       takes the tile's place, so a second click never lands on the
@@ -11,6 +13,9 @@
 //              put every wine back, the page says so.
 //   Select     tick tiles, or all on this page, and one bar does the lot, one
 //              group per call, with one Undo for the batch.
+//   Refresh    scans again: the Undo lines left on the page go, and the
+//              groups still to check start from the top. Every merge can
+//              still be undone from the Merged list.
 //
 // A merge moves wines by brand id (Beverages::ProducerMerge), never by name.
 // Producers only; a company is never listed.
@@ -20,7 +25,7 @@
 // flag is told the new count.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Merge, Search, Unlink } from 'lucide-react';
+import { Merge, RefreshCw, Search, Unlink } from 'lucide-react';
 import {
   getAdminBrandDuplicates,
   mergeAdminBrandDuplicates,
@@ -60,11 +65,29 @@ export const groupKey = (g: AdminDuplicateGroup) => g.ids.join('-');
 const byName = (g: AdminDuplicateGroup) => [...g.brands].sort((a, b) => a.name.localeCompare(b.name));
 const firstName = (g: AdminDuplicateGroup) => byName(g)[0]?.name || '';
 
-/** The one producer with the most wines, or null on a tie. */
+/** A name's words, without case, accents, punctuation, "and", or a vintage in front. */
+function wordsOf(name: string): string[] {
+  const words = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/['’.]/g, '').split(/[^a-z0-9]+/).filter((w) => w && w !== 'and');
+  return words.length > 1 && /^(19|20)\d\d$/.test(words[0]) ? words.slice(1) : words;
+}
+
+const isPlural = (many: string, one: string) => many === `${one}s` || (one.endsWith('y') && many === `${one.slice(0, -1)}ies`);
+
+/** The same name with one or more words in the plural: Beaulieu Vineyards over Beaulieu Vineyard. */
+function pluralOf(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.some((w, i) => w !== b[i]) && a.every((w, i) => w === b[i] || isPlural(w, b[i]));
+}
+
+/** The one to keep: the most words in its name, then plural over singular, then the most wines. Null on a tie. */
 export function clearKeeper(g: AdminDuplicateGroup): AdminDuplicateBrand | null {
-  const most = Math.max(...g.brands.map((b) => b.wines));
-  const top = g.brands.filter((b) => b.wines === most);
-  return top.length === 1 ? top[0] : null;
+  const named = g.brands.map((brand) => ({ brand, words: wordsOf(brand.name) }));
+  const longest = Math.max(...named.map((n) => n.words.length));
+  const full = named.filter((n) => n.words.length === longest);
+  const best = full.filter((n) => !full.some((o) => pluralOf(o.words, n.words)));
+  const most = Math.max(...best.map((n) => n.brand.wines));
+  const top = best.filter((n) => n.brand.wines === most);
+  return top.length === 1 ? top[0].brand : null;
 }
 
 /** Keeping one ticks every other producer that can be merged away. */
@@ -134,7 +157,7 @@ function Tile({ group, pick, selected, busy, onPick, onSelect, onMerge, onDismis
           </div>
           <p className="text-xs text-gray-500">
             {group.reasons.map((r) => REASON_WORDS[r] || r).join('. ')}
-            {!pick.keepId && '. Same number of wines: pick the one to keep'}
+            {!pick.keepId && '. Nothing sets one apart: pick the one to keep'}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
@@ -160,7 +183,7 @@ export function BrandDuplicatesTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(doneNow: Record<string, Done>) {
+  async function load(doneNow: Record<string, Done>): Promise<boolean> {
     const res = await getAdminBrandDuplicates();
     setLoading(false);
     if (res.data) {
@@ -172,9 +195,22 @@ export function BrandDuplicatesTab() {
       setSelected((s) => s.filter((k) => live.has(k)));
       setError(null);
       announceBrandDuplicatesChanged(fresh.count);
-    } else {
-      setError(res.error || 'Could not load the suggested duplicates.');
+      return true;
     }
+    setError(res.error || 'Could not load the suggested duplicates.');
+    return false;
+  }
+
+  /** Scans again from the top. A scan that fails leaves the page, and its Undo lines, as they were. */
+  async function refresh() {
+    setBusy('Checking again…');
+    if (await load({})) {
+      setDone({});
+      setResult(null);
+      setSelected([]);
+      setPage(1);
+    }
+    setBusy(null);
   }
 
   useEffect(() => { load({}); }, []);
@@ -268,10 +304,16 @@ export function BrandDuplicatesTab() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-600">
-        Producers that may be one producer filed twice. The one with the most wines is picked to keep, and you can pick another.
-        A merge happens at once and moves the wines to the one kept, by id. Undo puts it back.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="text-sm text-gray-600 flex-1 min-w-[240px]">
+          Producers that may be one producer filed twice. The one with the more descriptive name is picked to keep, plural over singular,
+          then the one with the most wines. You can pick another. A merge happens at once and moves the wines to the one kept, by id.
+          Undo puts it back.
+        </p>
+        <button type="button" className={`${plain} inline-flex items-center gap-1.5`} disabled={busy !== null} onClick={refresh}>
+          <RefreshCw size={16} aria-hidden /> Refresh
+        </button>
+      </div>
 
       {tiles.length === 0 ? (
         <p className="text-sm text-gray-500" data-testid="duplicates-none">No possible duplicates to check.</p>
