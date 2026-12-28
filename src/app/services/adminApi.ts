@@ -4211,8 +4211,17 @@ export interface DataSummaryList<T> {
   rows_without_value?: number;
 }
 
+/** Every place is exactly one kind. A hotel is its restaurants and bars. */
+export type DataSummaryKind = 'restaurant' | 'hotel' | 'retail';
+
 export interface AdminDataSummary {
-  market: { state: string | null; city: string | null; limit: number };
+  market: {
+    state: string | null;
+    city: string | null;
+    limit: number;
+    /** The kinds of place every number counts. */
+    kinds?: DataSummaryKind[];
+  };
   markets: {
     states: { state: string; restaurants: number }[];
     cities: { city: string; restaurants: number }[];
@@ -4226,6 +4235,18 @@ export interface AdminDataSummary {
     linked_rows: number;
     unlinked_rows: number;
     linked_share: number | null;
+    /** Restaurants and hotels: the places with menus and printed lists. */
+    menu_places?: number;
+    hotel_restaurants?: number;
+    hotels?: number;
+    /** Stores, and the products on their shelves. */
+    stores?: number;
+    stores_with_products?: number;
+    stores_with_linked_products?: number;
+    products?: number;
+    linked_products?: number;
+    unlinked_products?: number;
+    linked_products_share?: number | null;
   };
   wines: {
     carried: DataSummaryList<{
@@ -4260,8 +4281,10 @@ export async function getAdminDataSummary(params: {
   state?: string;
   city?: string;
   limit?: number;
+  kinds?: DataSummaryKind[];
 }): Promise<ApiResponse<AdminDataSummary>> {
   const q = new URLSearchParams();
+  if (params.kinds?.length) q.set('kinds', params.kinds.join(','));
   if (params.state) q.set('state', params.state);
   if (params.city) q.set('city', params.city);
   if (params.limit) q.set('limit', String(params.limit));
