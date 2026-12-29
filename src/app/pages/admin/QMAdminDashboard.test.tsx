@@ -3,8 +3,8 @@
 //   D2 a failed read says so, and is never shown as zero
 //   D3 says the team is still counted only while no team account is left out
 //   D4 the distributor cards are gone; new signups stays
-//   D5 the small store map: a pin per placed store, stage counts, and a link to Retail > Map
-//   D6 stores with no coordinates are counted, not dropped quietly
+//   D5 the small map: a pin per placed store, restaurant, and hotel, stage counts, and a link to the Map page
+//   D6 places with no coordinates are counted, not dropped quietly
 //   D8 scans at stores and at restaurants, each on its own, once the server sends them; until then the card says restaurants are not counted
 //   D7 each card loads by itself: one failing never hides the others
 //
@@ -15,7 +15,7 @@ import { MemoryRouter } from 'react-router';
 
 const m = vi.hoisted(() => ({
   getAdminActiveUsers: vi.fn(), getAdminStats: vi.fn(), getAdminHealth: vi.fn(), getAdminHealthHistory: vi.fn(),
-  getAdminTodayNumbers: vi.fn(), getAdminRetailMap: vi.fn(),
+  getAdminTodayNumbers: vi.fn(), getAdminMap: vi.fn(),
 }));
 vi.mock('../../services/adminApi', () => m);
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { first_name: 'Pat' } }) }));
@@ -24,7 +24,7 @@ const L = vi.hoisted(() => {
   const group = { addTo: () => group, clearLayers: () => {} };
   return {
     pins,
-    map: vi.fn((_el: unknown, _options: { scrollWheelZoom: boolean }) => ({ remove: () => {} })),
+    map: vi.fn((_el: unknown, _options: { scrollWheelZoom: boolean }) => ({ remove: () => {}, fitBounds: () => {} })),
     tileLayer: () => ({ addTo: () => {} }),
     layerGroup: () => group,
     circleMarker: (at: [number, number]) => {
@@ -38,8 +38,8 @@ vi.mock('leaflet/dist/leaflet.css', () => ({}));
 
 import { QMAdminDashboard } from './QMAdminDashboard';
 
-const store = (id: string, stage: string, at: [number, number] | null) => ({
-  id, name: `Store ${id}`, stage, latitude: at && at[0], longitude: at && at[1],
+const place = (id: string, kind: string, stage: string, at: [number, number] | null) => ({
+  id, kind, name: `Place ${id}`, city: null, stage, latitude: at && at[0], longitude: at && at[1], pairings_7d: 0, scans_7d: null,
 });
 const numbers = (n: number) => ({ pairings: n + 5, pairings_at_stores: n + 3, pairings_at_restaurants: 2, scans: n + 20, misses: n });
 
@@ -48,10 +48,9 @@ beforeEach(() => {
     data: { today: '2026-12-22', week_from: '2026-12-16', time_zone: 'America/Denver', daily: numbers(1), weekly: numbers(40), team_ids_listed: 0 },
   });
   m.getAdminStats.mockResolvedValue({ data: { pending_quotes: 901, flagged_users: 902, new_signups_week: 7, unassociated_reps: 904 } });
-  m.getAdminRetailMap.mockResolvedValue({
+  m.getAdminMap.mockResolvedValue({
     data: {
-      counts: { stores: 4, placed: 3, not_placed: 1 },
-      stores: [store('a', 'Customer', [39.8, -105]), store('b', 'Target', [39.7, -104.9]), store('c', 'Target', [38.8, -104.8]), store('d', 'Talking', null)],
+      places: [place('b', 'restaurant', 'target', [39.7, -104.9]), place('c', 'hotel', 'target', [38.8, -104.8]), place('a', 'store', 'paying', [39.8, -105]), place('d', 'store', 'onboarding', null)],
     },
   });
   m.getAdminActiveUsers.mockResolvedValue({ error: 'users off' });
@@ -112,27 +111,29 @@ describe('QMAdminDashboard', () => {
     expect(document.body.textContent).not.toMatch(/90[124]|Unassigned Quotes|Flagged Reps|Unassociated Reps/);
   });
 
-  it('D5 shows a small map with a pin per placed store, and links to the full one', async () => {
+  // CHANGED 2026-12-29: held stores only, with Target, Talking, and Customer, linking to Retail > Map
+  // (Moose 12-26 and 12-29: every kind of place, his six stages, and the Map page).
+  it('D5 shows a small map with a pin per placed store, restaurant, and hotel, and links to the full one', async () => {
     show();
-    const card = screen.getByRole('region', { name: 'Store map' });
-    await waitFor(() => expect(L.pins).toEqual([[39.8, -105], [39.7, -104.9], [38.8, -104.8]]));
+    const card = screen.getByRole('region', { name: 'Map' });
+    await waitFor(() => expect(L.pins).toEqual([[39.7, -104.9], [38.8, -104.8], [39.8, -105]]));
     expect(L.map.mock.calls[0][1].scrollWheelZoom).toBe(false);
-    expect(within(card).getByRole('link', { name: 'Open the full map' }).getAttribute('href')).toBe('/qm-admin/retail-locations/map');
-    ['Target: 2', 'Talking: 1', 'Customer: 1'].forEach((line) => expect(within(card).getByText(line)).toBeTruthy());
+    expect(within(card).getByRole('link', { name: 'Open the full map' }).getAttribute('href')).toBe('/qm-admin/map');
+    ['Target: 2', 'Onboarding: 1', 'Paired: 0', 'Paying: 1', 'Active: 0', 'Out for now: 0'].forEach((line) => expect(within(card).getByText(line)).toBeTruthy());
   });
 
-  it('D6 says how many stores are not on the map, only when there are some', async () => {
+  it('D6 says how many places are not on the map, only when there are some', async () => {
     show();
     expect(await screen.findByText('Not on the map yet: 1')).toBeTruthy();
     cleanup();
-    m.getAdminRetailMap.mockResolvedValue({ data: { counts: { stores: 1, placed: 1, not_placed: 0 }, stores: [store('a', 'Customer', [39.8, -105])] } });
+    m.getAdminMap.mockResolvedValue({ data: { places: [place('a', 'store', 'paying', [39.8, -105])] } });
     show();
-    await screen.findByText('Customer: 1');
+    await screen.findByText('Paying: 1');
     expect(screen.queryByText(/Not on the map yet/)).toBeNull();
   });
 
   it('D7 keeps every other card when one fails', async () => {
-    m.getAdminRetailMap.mockResolvedValue({ error: 'Map failed' });
+    m.getAdminMap.mockResolvedValue({ error: 'Map failed' });
     m.getAdminStats.mockResolvedValue({ error: 'Stats failed' });
     show();
     for (const line of ['Map failed', 'Stats failed', 'users off', 'health off']) expect(await screen.findByText(line)).toBeTruthy();

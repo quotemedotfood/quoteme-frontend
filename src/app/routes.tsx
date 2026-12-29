@@ -29,6 +29,7 @@ import { QMAdminRestaurantCrawlTruth } from "./pages/admin/QMAdminRestaurantCraw
 import { QMAdminRestaurantGroups } from "./pages/admin/QMAdminRestaurantGroups";
 import { QMAdminHotels } from "./pages/admin/QMAdminHotels";
 import { QMAdminRetailLocations } from "./pages/admin/QMAdminRetailLocations";
+import { QMAdminMap } from "./pages/admin/QMAdminMap";
 import { QMAdminRetailMap } from "./pages/admin/QMAdminRetailMap";
 import { QMAdminRetailLocationDetailPage } from "./pages/admin/QMAdminRetailLocationDetail";
 import { QMAdminStickerCodes } from "./pages/admin/QMAdminStickerCodes";
@@ -380,6 +381,8 @@ export const router = createBrowserRouter([
         Component: QMAdminLayout,
         children: [
           { index: true, Component: QMAdminDashboard },
+          // Stores, restaurants, and hotels on one map (Moose 12-26, filters 12-29).
+          { path: "map", Component: QMAdminMap },
           // One Users page: New, Chef and No distributor are its filters (Moose 12-21).
           { path: "users", element: <QMAdminUsers tabs={userTabs} /> },
           { path: "users/new", element: <QMAdminSignups tabs={userTabs} /> },

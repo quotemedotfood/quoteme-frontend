@@ -6,7 +6,7 @@ import { getAdminStats, AdminStats } from '../../services/adminApi';
 import { ADMIN_PAGE_FRAME, ADMIN_PAGE_FRAME_STYLE } from '../../components/admin/adminPageFrame';
 import { ActiveUsersCard } from './_activeUsersCard';
 import { HealthCard } from './_healthCard';
-import { StoreMapCard } from './_storeMapCard';
+import { PlaceMapCard } from './_placeMapCard';
 import { TodayNumbersCard } from './_todayNumbersCard';
 
 export function QMAdminDashboard() {
@@ -59,7 +59,7 @@ export function QMAdminDashboard() {
         </span>
       </Link>
 
-      <StoreMapCard />
+      <PlaceMapCard />
 
       <HealthCard />
     </div>
