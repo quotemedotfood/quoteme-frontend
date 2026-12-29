@@ -2,7 +2,7 @@
 // one map, with Kind and Stage as multi-selects. A pin's color is the stage, its
 // size is the last 7 days of pairings and scans, and a click opens the place.
 //
-// Reader of GET /api/v1/admin/map. Read only: a stage is never set here.
+// Reader of GET /api/v1/admin/map_places. Read only: a stage is never set here.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { getAdminMap, type AdminMapPlace } from '../../services/adminApi';

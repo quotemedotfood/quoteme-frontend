@@ -2,7 +2,7 @@
 // and hotels, colored by stage and sized by the last 7 days. Shared by the Map
 // page and the Dashboard's card, so both use the same pins and colors.
 //
-// READERS: QMAdminMap, _placeMapCard. The rows come from GET /api/v1/admin/map.
+// READERS: QMAdminMap, _placeMapCard. The rows come from GET /api/v1/admin/map_places.
 // Read only.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';

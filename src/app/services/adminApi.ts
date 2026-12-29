@@ -2902,7 +2902,7 @@ export interface AdminMapPlace {
 }
 
 export async function getAdminMap(): Promise<ApiResponse<{ places: AdminMapPlace[] }>> {
-  return fetchWithAuth('/api/v1/admin/map');
+  return fetchWithAuth('/api/v1/admin/map_places');
 }
 
 /** What QuoteMe answers when the store's manager link is texted (Pairme::StoreLink). */

@@ -111,8 +111,9 @@ describe('admin pages that share a sidebar item', () => {
     // CHANGED 2026-12-22: the distributor cards came off the Dashboard (Moose's
     // approved sheet, 12-21), so it waits for the signups line and the store map.
     await screen.findByText('New signups, last 7 days');
+    // CHANGED 2026-12-29: held '/qm-admin/retail-locations/map'. The Dashboard's map now opens the Map page (Moose 12-26).
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href')!.split('?')[0]);
-    expect(hrefs).toEqual(expect.arrayContaining(['/qm-admin/users/new', '/qm-admin/retail-locations/map']));
+    expect(hrefs).toEqual(expect.arrayContaining(['/qm-admin/users/new', '/qm-admin/map']));
     expect(hrefs.filter((x) => x.replace('/qm-admin/', '') in ADMIN_MOVED)).toEqual([]);
   });
 });

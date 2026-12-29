@@ -2,7 +2,7 @@
 // kind of place since 12-26). The same pins and colors as the Map page, which
 // it links to.
 //
-// Reader of GET /api/v1/admin/map. Read only. It loads by itself, so a failure
+// Reader of GET /api/v1/admin/map_places. Read only. It loads by itself, so a failure
 // here never hides the rest of the Dashboard.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
