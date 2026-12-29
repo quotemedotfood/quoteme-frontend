@@ -29,16 +29,17 @@ function MultiSelect<K extends string>({ title, options, picked, counts, onChang
       <legend>{title}</legend>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white">
         {options.map((o) => (
-          <label key={o.key} className="inline-flex items-center gap-1.5">
-            <input type="checkbox" aria-label={o.label} checked={picked.includes(o.key)} onChange={() => toggle(o.key)} />
+          // On a phone the whole label is the 48px touch target, not the box.
+          <label key={o.key} className="inline-flex items-center gap-1.5 cursor-pointer max-md:min-h-12">
+            <input type="checkbox" className="min-h-0 min-w-0 shrink-0" aria-label={o.label} checked={picked.includes(o.key)} onChange={() => toggle(o.key)} />
             {o.color && <span className="inline-block w-3 h-3 rounded-full" style={{ background: o.color }} />}
             {o.label}
             <span className="text-xs text-gray-500">{(counts[o.key] ?? 0).toLocaleString()}</span>
           </label>
         ))}
-        <span className="inline-flex gap-3 text-xs text-[#2F6F8A]">
-          <button type="button" className="hover:underline" aria-label={`${title}: all`} onClick={() => onChange(all)}>All</button>
-          <button type="button" className="hover:underline" aria-label={`${title}: clear`} onClick={() => onChange([])}>Clear</button>
+        <span className="inline-flex gap-3 text-xs text-gray-600">
+          <button type="button" className="underline" aria-label={`${title}: all`} onClick={() => onChange(all)}>All</button>
+          <button type="button" className="underline" aria-label={`${title}: clear`} onClick={() => onChange([])}>Clear</button>
         </span>
       </div>
     </fieldset>
