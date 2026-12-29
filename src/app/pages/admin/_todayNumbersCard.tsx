@@ -14,7 +14,13 @@ const ROWS: { key: keyof AdminNumbers; label: string; about: (week: AdminNumbers
     key: 'pairings', label: 'Pairings',
     about: (w) => `Reached the wine page. Last 7 days: ${w.pairings_at_stores} at stores, ${w.pairings_at_restaurants} at restaurants.`,
   },
-  { key: 'scans', label: 'Scans', about: () => 'Opened a store card\u2019s link. Restaurant scans are not counted yet.' },
+  {
+    key: 'scans', label: 'Scans',
+    // A server without the two parts counts store cards only, so the card says so.
+    about: (w) => (w.scans_at_restaurants == null
+      ? 'Opened a store card\u2019s link. Restaurant scans are not counted yet.'
+      : `Opened a store card\u2019s link or a restaurant\u2019s page. Last 7 days: ${w.scans_at_stores} at stores, ${w.scans_at_restaurants} at restaurants.`),
+  },
   { key: 'misses', label: 'Misses', about: () => 'Asked for a wine by name that the store does not carry.' },
 ];
 

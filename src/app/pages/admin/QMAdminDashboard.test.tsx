@@ -5,6 +5,7 @@
 //   D4 the distributor cards are gone; new signups stays
 //   D5 the small store map: a pin per placed store, stage counts, and a link to Retail > Map
 //   D6 stores with no coordinates are counted, not dropped quietly
+//   D8 scans at stores and at restaurants, each on its own, once the server sends them; until then the card says restaurants are not counted
 //   D7 each card loads by itself: one failing never hides the others
 //
 // @vitest-environment jsdom
@@ -72,6 +73,17 @@ describe('QMAdminDashboard', () => {
       ['Misses today: 1', '1'], ['Misses last 7 days: 40', '40'],
     ]);
     expect(screen.getByText(/43 at stores, 2 at restaurants/)).toBeTruthy();
+  });
+
+  it('D8 says how many scans were at stores and at restaurants, and says so when the server does not send them', async () => {
+    show();
+    expect(await screen.findByText(/Restaurant scans are not counted yet/)).toBeTruthy();
+    cleanup();
+    const { data } = await m.getAdminTodayNumbers();
+    m.getAdminTodayNumbers.mockResolvedValue({ data: { ...data, weekly: { ...data.weekly, scans_at_stores: 60, scans_at_restaurants: 0 } } });
+    show();
+    expect(await screen.findByText(/60 at stores, 0 at restaurants/)).toBeTruthy();
+    expect(screen.queryByText(/not counted yet/)).toBeNull();
   });
 
   it('D2 says when the numbers did not load, with no number', async () => {

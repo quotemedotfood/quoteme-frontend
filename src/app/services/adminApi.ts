@@ -384,6 +384,9 @@ export interface AdminNumbers {
   pairings_at_stores: number;
   pairings_at_restaurants: number;
   scans: number;
+  // QuoteMe #1481. Missing until that server is live.
+  scans_at_stores?: number;
+  scans_at_restaurants?: number;
   misses: number;
 }
 
