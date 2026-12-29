@@ -78,7 +78,8 @@ describe('QMAdminLayout: the approved sidebar', () => {
     expect(ADMIN_NAV.map((s) => s.label)).toEqual(
       ['Home', 'Accounts', 'Corpus', 'Catalog rules', 'Loads', 'QuoteMe quoting', 'Team'],
     );
-    expect(labels('home')).toEqual(['Dashboard', 'Feedback']);
+    // CHANGED 2026-12-29: held the list without Map (Moose 12-26: a Map page in the sidebar).
+    expect(labels('home')).toEqual(['Dashboard', 'Map', 'Feedback']);
     expect(labels('accounts')).toEqual(['Users', 'Distributors', 'Restaurants', 'Groups', 'Hotels', 'Retail', 'MEPs']);
     // CHANGED 2026-12-21: Find a product is built, first in Corpus as on the approved sheet. Held the list without it.
     expect(labels('corpus')).toEqual(['Find a product', 'Review queue', 'Drinks', 'Food', 'Producers', 'Tasting profiles', 'Kinds', 'Test a search']);
@@ -123,6 +124,7 @@ describe('QMAdminLayout: the approved sidebar', () => {
     ['/qm-admin/users/no-distributor', 'Users'],
     ['/qm-admin/restaurants/r1', 'Restaurants'],
     ['/qm-admin/restaurant-groups', 'Groups'],
+    ['/qm-admin/map', 'Map'],
     ['/qm-admin/retail-locations/map', 'Retail'],
     ['/qm-admin/cluster-labels', 'Food'],
     ['/qm-admin/quoting/synonyms', 'Rules'],

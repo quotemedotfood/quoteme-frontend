@@ -2887,6 +2887,24 @@ export async function getAdminRetailMap(): Promise<ApiResponse<AdminRetailMap>> 
   return fetchWithAuth('/api/v1/admin/retail_locations/map');
 }
 
+/** One store, restaurant, or hotel on the QM admin map. Exactly one stage each (Moose 2026-12-29). */
+export interface AdminMapPlace {
+  id: string;
+  kind: 'store' | 'restaurant' | 'hotel';
+  name: string;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  stage: 'target' | 'onboarding' | 'paired' | 'paying' | 'active' | 'out_for_now';
+  pairings_7d: number;
+  /** null: scans are not counted for this kind of place, which is not the same as 0. */
+  scans_7d: number | null;
+}
+
+export async function getAdminMap(): Promise<ApiResponse<{ places: AdminMapPlace[] }>> {
+  return fetchWithAuth('/api/v1/admin/map_places');
+}
+
 /** What QuoteMe answers when the store's manager link is texted (Pairme::StoreLink). */
 export interface AdminStoreLinkSent {
   sent: true;

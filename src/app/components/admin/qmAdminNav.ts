@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, Building2, UtensilsCrossed, Landmark, Tag, ShieldCheck,
   Target, Kanban, BookmarkCheck, FileUp, Wine, ListChecks, Hotel, Store,
   Handshake, MessageSquare, Carrot, Search, Sparkles, Grape, FlaskConical,
-  SlidersHorizontal, MessagesSquare, Utensils, History, Stethoscope,
+  SlidersHorizontal, MessagesSquare, Utensils, History, Stethoscope, Map as MapIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { FeedbackNavBadge } from './FeedbackNavBadge';
@@ -32,6 +32,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     label: 'Home',
     items: [
       { icon: LayoutDashboard, label: 'Dashboard', path: '/qm-admin' },
+      { icon: MapIcon, label: 'Map', path: '/qm-admin/map' },
       { icon: MessageSquare, label: 'Feedback', path: '/qm-admin/feedback', badge: FeedbackNavBadge },
     ],
   },
